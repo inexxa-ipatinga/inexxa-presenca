@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Presença nas sextas | INEXXA – Manutenção e Montagem de Computadores</title>
+  <meta name="description" content="Confirme sua presença nas aulas de sexta-feira do curso de Manutenção e Montagem de Computadores da INEXXA, Ensino de Educação Profissional.">
+  <link rel="icon" type="image/svg+xml" href="img/logo-icon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/efeitos.css">
+</head>
+<body>
+  <a class="pular" href="#presenca">Ir para a confirmação de presença</a>
+
+  <div class="aviso-modo" id="aviso-modo" hidden>
+    Modo de teste: as presenças ficam só neste navegador. Para os alunos verem a mesma lista, ative o Firebase (veja o README).
+  </div>
+
+  <header class="topo">
+    <div class="contem topo__linha">
+      <a class="topo__marca" href="index.html" aria-label="INEXXA, Ensino de Educação Profissional">
+        <img src="img/logo-claro.svg" alt="INEXXA, Ensino de Educação Profissional" width="228" height="38">
+      </a>
+      <nav class="topo__menu" aria-label="Principal">
+        <a href="#presenca">Confirmar presença</a>
+        <a href="#minhas">Minhas presenças</a>
+        <a href="#aprender">O que vamos ver</a>
+        <a href="#teste">Teste rápido</a>
+        <a class="topo__prof" href="professor.html">Área do professor</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= ABERTURA ================= -->
+    <section class="abertura">
+      <div class="contem abertura__grade">
+        <div class="abertura__texto">
+          <p class="abertura__escola">INEXXA &middot; Ensino de Educação Profissional</p>
+          <div class="contagem" id="contagem" hidden>
+            <p class="contagem__rotulo" id="contagem-rotulo">Próxima aula</p>
+            <p class="contagem__data" id="contagem-data"></p>
+            <p class="contagem__tempo" id="contagem-tempo" aria-live="off"></p>
+          </div>
+          <h1>Manutenção e Montagem de Computadores</h1>
+          <p class="abertura__lead">Do básico ao avançado: reconhecer cada peça, montar um PC inteiro, mexer na BIOS e fazer a formatação completa. Tudo na bancada, com a mão na massa.</p>
+
+          <dl class="abertura__fatos">
+            <div>
+              <dt>Quando</dt>
+              <dd>Toda sexta-feira</dd>
+            </div>
+            <div>
+              <dt>Manhã</dt>
+              <dd>9h às 11h</dd>
+            </div>
+            <div>
+              <dt>Tarde</dt>
+              <dd>13h às 15h</dd>
+            </div>
+          </dl>
+
+          <a class="botao botao--principal botao--grande" href="#presenca">Confirmar minha presença</a>
+        </div>
+
+        <figure class="abertura__figura moldura">
+          <img src="img/oficina.gif" width="640" height="360" decoding="async"
+               alt="Animação do workshop de montagem e formatação de computadores: gabinete aberto, placa-mãe, fonte, cooler, SSD e HD sobre a bancada.">
+        </figure>
+      </div>
+    </section>
+
+    <!-- ================= PRESENÇA ================= -->
+    <section class="secao" id="presenca" aria-labelledby="t-presenca">
+      <div class="contem">
+        <header class="secao__cab">
+          <h2 id="t-presenca">Confirme sua presença</h2>
+          <p>Escolha a sexta, o horário e preencha seus dados. Só as sextas com aula ficam disponíveis.</p>
+        </header>
+
+        <div class="presenca">
+          <form class="presenca__form" id="form-presenca" novalidate autocomplete="on">
+            <fieldset class="passo">
+              <legend><span class="passo__n">1</span> Escolha a sexta-feira</legend>
+              <div class="sextas" id="sextas"></div>
+            </fieldset>
+
+            <fieldset class="passo">
+              <legend><span class="passo__n">2</span> Escolha o horário</legend>
+              <div class="turnos" id="turnos"></div>
+            </fieldset>
+
+            <fieldset class="passo">
+              <legend><span class="passo__n">3</span> Seus dados</legend>
+
+              <div class="cracha" aria-hidden="true">
+                <div class="cracha__furo"></div>
+                <div class="cracha__topo"><img src="img/logo-icon-claro.svg" alt="" width="28" height="28"><span>INEXXA</span></div>
+                <p class="cracha__nome" id="cracha-nome">Seu nome aqui</p>
+                <p class="cracha__linha"><span>Turma</span><b id="cracha-turma">&mdash;</b></p>
+                <p class="cracha__linha"><span>CTR</span><b id="cracha-ctr">&mdash;</b></p>
+                <div class="cracha__chip"></div>
+              </div>
+
+              <div class="campo">
+                <label for="campo-nome">Nome completo</label>
+                <input id="campo-nome" name="nome" type="text" autocomplete="name" maxlength="70" required placeholder="Ex.: Ana Beatriz Souza">
+              </div>
+
+              <div class="campo-duplo">
+                <div class="campo">
+                  <label for="campo-turma">Turma</label>
+                  <input id="campo-turma" name="turma" type="text" maxlength="30" required placeholder="Ex.: INFO-01">
+                </div>
+                <div class="campo">
+                  <label for="campo-ctr">Seu CTR (usuário da escola)</label>
+                  <input id="campo-ctr" name="ctr" type="text" maxlength="30" required autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Ex.: ctr12345">
+                </div>
+              </div>
+
+              <details class="ajuda">
+                <summary>Não sei minha turma ou meu CTR</summary>
+                <p>Sem problema! Pergunte ao professor ou à coordenação. Eles passam a sua turma e o seu CTR rapidinho. Depois é só voltar e confirmar.</p>
+              </details>
+
+              <div class="campo">
+                <label for="campo-zap">WhatsApp com DDD</label>
+                <input id="campo-zap" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="15" required placeholder="(31) 99999-9999">
+              </div>
+
+              <div class="campo">
+                <label for="campo-nivel">Sua experiência com computadores</label>
+                <select id="campo-nivel" name="nivel" required>
+                  <option value="">Escolha uma opção</option>
+                </select>
+                <p class="campo__dica">Ajuda o professor a montar as duplas. Não sabe? <a href="#teste">Faça o teste rápido</a>.</p>
+              </div>
+
+              <p class="privacidade">Seu WhatsApp e seu CTR só aparecem para os professores. Os colegas veem apenas nome e turma.</p>
+            </fieldset>
+
+            <p class="escolha escolha--vazia" id="escolha" aria-live="polite"><span class="escolha__ponto" aria-hidden="true"></span><span id="escolha-texto">Escolha uma sexta e um horário.</span></p>
+            <div class="aviso aviso--erro" id="aviso-form" role="alert" hidden></div>
+            <button class="botao botao--principal botao--grande botao--cheio" type="submit" id="botao-confirmar">Confirmar presença</button>
+          </form>
+
+          <aside class="lista" aria-labelledby="t-lista">
+            <header class="lista__cab">
+              <div>
+                <h3 id="t-lista">Quem vai nesta aula</h3>
+                <p class="lista__sub" id="lista-sub">Escolha uma sexta e um horário.</p>
+              </div>
+              <p class="lista__vagas" aria-live="polite"><strong id="lista-total">0</strong><span id="lista-limite">/12</span></p>
+            </header>
+
+            <div class="medidor" aria-hidden="true"><span id="medidor-barra"></span></div>
+            <p class="lista__status" id="lista-status" aria-live="polite"></p>
+
+            <label class="visualmente-oculto" for="lista-busca">Buscar na lista</label>
+            <input class="lista__busca" id="lista-busca" type="search" placeholder="Buscar por nome ou turma">
+
+            <ol class="lista__itens" id="lista-itens"></ol>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MINHAS PRESENÇAS ================= -->
+    <section class="secao secao--faixa" id="minhas" aria-labelledby="t-minhas">
+      <div class="contem">
+        <header class="secao__cab">
+          <h2 id="t-minhas">Minhas presenças</h2>
+          <p>As confirmações feitas neste aparelho. Não vai poder ir? Cancele para liberar a vaga para um colega.</p>
+        </header>
+        <div class="minhas" id="minhas-lista"></div>
+      </div>
+    </section>
+
+    <!-- ================= O QUE VAMOS VER ================= -->
+    <section class="secao" id="aprender" aria-labelledby="t-aprender">
+      <div class="contem">
+        <header class="secao__cab">
+          <h2 id="t-aprender">O que vamos ver nas sextas</h2>
+          <p>O curso vai do básico ao avançado. Cada etapa vira prática na bancada.</p>
+        </header>
+
+        <div class="trilha">
+          <article class="trilha__etapa">
+            <h3>Básico</h3>
+            <ul>
+              <li>Hardware e software: quem faz o quê</li>
+              <li>Placa-mãe, processador, memória, fonte e gabinete</li>
+              <li>Ferramentas, bancada e eletricidade estática</li>
+            </ul>
+          </article>
+          <article class="trilha__etapa">
+            <h3>Intermediário</h3>
+            <ul>
+              <li>Montagem completa, peça por peça</li>
+              <li>Primeiro boot, BIOS/UEFI e testes</li>
+              <li>Formatação completa e instalação do sistema</li>
+            </ul>
+          </article>
+          <article class="trilha__etapa">
+            <h3>Avançado</h3>
+            <ul>
+              <li>Drivers, atualizações e programas essenciais</li>
+              <li>Limpeza, pasta térmica e manutenção preventiva</li>
+              <li>Diagnóstico: o PC não liga, trava ou esquenta</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="explorador" id="explorador">
+          <div class="explorador__placa">
+            <figure class="explorador__figura" id="placa-figura">
+              <img src="img/placa-mae.svg" width="620" height="580" loading="lazy"
+                   alt="Placa-mãe vista de cima, com processador, memória RAM, placa de vídeo, SSD M.2 e conector da fonte.">
+            </figure>
+          </div>
+
+          <div class="explorador__lado">
+            <h3 class="explorador__titulo">Toque nas peças e descubra</h3>
+            <div class="explorador__botoes" role="group" aria-label="Escolha uma peça">
+              <button type="button" class="chip" data-peca="cpu">Processador</button>
+              <button type="button" class="chip" data-peca="ram">Memória RAM</button>
+              <button type="button" class="chip" data-peca="gpu">Placa de vídeo</button>
+              <button type="button" class="chip" data-peca="ssd">SSD M.2</button>
+              <button type="button" class="chip" data-peca="fonte">Fonte</button>
+            </div>
+
+            <article class="painel-peca" id="painel-peca" aria-live="polite">
+              <p class="painel-peca__vazio">Escolha uma peça para ver o que ela faz e como se encaixa.</p>
+            </article>
+
+            <div class="explorador__progresso">
+              <p><strong id="expl-contagem">0</strong> de 5 peças descobertas</p>
+              <div class="medidor" aria-hidden="true"><span id="expl-barra"></span></div>
+              <p class="explorador__selo" id="expl-selo" hidden>Explorador de hardware desbloqueado!</p>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="pecas__titulo">O que você vai usar na bancada</h3>
+        <ul class="pecas" aria-label="Peças que você vai usar">
+          <li><img src="img/icons/placa-mae.svg" alt="" width="48" height="48"><div><h3>Placa-mãe</h3><p>Onde tudo se encaixa e se comunica.</p></div></li>
+          <li><img src="img/icons/cpu.svg" alt="" width="48" height="48"><div><h3>Processador</h3><p>Encaixe sem entortar pinos e pasta térmica na medida certa.</p></div></li>
+          <li><img src="img/icons/ssd.svg" alt="" width="48" height="48"><div><h3>SSD e M.2</h3><p>Instalação, pendrive de boot e formatação.</p></div></li>
+          <li><img src="img/icons/fonte.svg" alt="" width="48" height="48"><div><h3>Fonte</h3><p>Cabo de 24 pinos, CPU e organização dos cabos.</p></div></li>
+          <li><img src="img/icons/pendrive.svg" alt="" width="48" height="48"><div><h3>Pendrive de boot</h3><p>Como criar o seu para instalar o sistema.</p></div></li>
+          <li><img src="img/icons/chave.svg" alt="" width="48" height="48"><div><h3>Ferramentas</h3><p>Chave certa, parafuso certo, sem forçar nada.</p></div></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= TESTE ================= -->
+    <section class="secao secao--escura" id="teste" aria-labelledby="t-teste">
+      <div class="contem contem--estreito">
+        <header class="secao__cab">
+          <h2 id="t-teste">Você manja de PC?</h2>
+          <p>Cinco perguntas, uns dois minutos. O resultado sugere o seu nível no formulário.</p>
+        </header>
+        <div class="quiz" id="quiz-area"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="contem rodape__linha">
+      <img src="img/logo-icon-claro.svg" alt="" width="40" height="40">
+      <p><strong>INEXXA &middot; Ensino de Educação Profissional</strong><br>Curso de Manutenção e Montagem de Computadores<span id="rodape-prof"></span></p>
+    </div>
+  </footer>
+
+  <!-- ================= COMPROVANTE ================= -->
+  <dialog class="caixa" id="dlg-comprovante" aria-labelledby="comp-titulo">
+    <div class="caixa__corpo">
+      <p class="caixa__selo">Presença confirmada</p>
+      <h2 id="comp-titulo">Pronto, sua vaga está garantida</h2>
+      <dl class="comprovante" id="comp-dados"></dl>
+      <p class="caixa__nota">Tire um print ou copie o comprovante. Chegue uns 10 minutos antes e traga caderno ou celular para anotações.</p>
+      <div class="caixa__acoes">
+        <button class="botao botao--contorno" type="button" id="comp-copiar">Copiar comprovante</button>
+        <button class="botao botao--contorno" type="button" id="comp-agenda">Salvar no calendário</button>
+        <button class="botao botao--principal" type="button" id="comp-fechar">Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ================= CANCELAR ================= -->
+  <dialog class="caixa" id="dlg-cancelar" aria-labelledby="canc-titulo">
+    <form class="caixa__corpo" id="form-cancelar" method="dialog" novalidate>
+      <h2 id="canc-titulo">Cancelar presença</h2>
+      <p class="caixa__nota" id="canc-resumo"></p>
+
+      <div class="campo">
+        <label for="canc-motivo">Motivo</label>
+        <select id="canc-motivo" required>
+          <option value="">Escolha um motivo</option>
+          <option>Consulta médica ou saúde</option>
+          <option>Compromisso na escola</option>
+          <option>Trabalho ou estágio</option>
+          <option>Imprevisto familiar ou transporte</option>
+          <option>Outro motivo</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="canc-just">Explique para o professor</label>
+        <textarea id="canc-just" rows="3" maxlength="220" required placeholder="Em poucas palavras, o que aconteceu?"></textarea>
+      </div>
+
+      <div class="aviso aviso--erro" id="aviso-cancelar" role="alert" hidden></div>
+      <div class="caixa__acoes">
+        <button class="botao botao--contorno" type="button" id="canc-voltar">Voltar</button>
+        <button class="botao botao--perigo" type="submit" id="canc-enviar">Cancelar presença</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/datas.js"></script>
+  <script src="js/armazenamento.js"></script>
+  <script src="js/efeitos.js"></script>
+  <script src="js/quiz.js"></script>
+  <script src="js/pecas.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

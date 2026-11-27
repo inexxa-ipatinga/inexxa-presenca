@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Área do professor | INEXXA</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo-icon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/professor.css">
+</head>
+<body class="pagina-prof">
+  <div class="aviso-modo" id="aviso-modo" hidden>
+    Modo de teste: a senha fica visível no código e os dados ficam só neste navegador. Ative o Firebase antes de publicar (veja o README).
+  </div>
+
+  <header class="topo">
+    <div class="contem topo__linha">
+      <a class="topo__marca" href="index.html" aria-label="INEXXA, voltar ao site">
+        <img src="img/logo-claro.svg" alt="INEXXA, Ensino de Educação Profissional" width="228" height="38">
+      </a>
+      <nav class="topo__menu" aria-label="Principal">
+        <a href="index.html">Voltar ao site dos alunos</a>
+        <button class="botao botao--contorno botao--pequeno" type="button" id="btn-sair" hidden>Sair</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="contem prof">
+
+    <!-- ===== ENTRAR ===== -->
+    <section class="prof__entrar" id="tela-login" aria-labelledby="t-login">
+      <h1 id="t-login">Área do professor</h1>
+      <p class="prof__lead">Veja a chamada de cada sexta, os telefones dos alunos e os motivos de cancelamento.</p>
+      <form class="cartao-form" id="form-login" novalidate>
+        <div class="campo" id="campo-email" hidden>
+          <label for="login-email">E-mail</label>
+          <input id="login-email" type="email" autocomplete="username" placeholder="professor@escola.com">
+        </div>
+        <div class="campo">
+          <label for="login-senha">Senha</label>
+          <input id="login-senha" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="aviso aviso--erro" id="aviso-login" role="alert" hidden></div>
+        <button class="botao botao--principal botao--cheio" type="submit" id="btn-entrar">Entrar</button>
+      </form>
+    </section>
+
+    <!-- ===== PAINEL ===== -->
+    <section id="tela-painel" hidden>
+      <header class="prof__cab">
+        <h1>Chamada</h1>
+        <div class="filtros">
+          <div class="campo">
+            <label for="filtro-data">Sexta-feira</label>
+            <select id="filtro-data"></select>
+          </div>
+          <div class="campo">
+            <label for="filtro-turno">Horário</label>
+            <select id="filtro-turno"></select>
+          </div>
+        </div>
+      </header>
+
+      <ul class="resumo">
+        <li><strong id="res-confirmados">0</strong><span>confirmados</span></li>
+        <li><strong id="res-presentes">0</strong><span>presentes</span></li>
+        <li><strong id="res-livres">0</strong><span>vagas livres</span></li>
+        <li><strong id="res-cancelados">0</strong><span>cancelamentos</span></li>
+      </ul>
+
+      <div class="barra-ferramentas">
+        <div class="abas" role="tablist" aria-label="Seções">
+          <button type="button" role="tab" class="aba is-ativa" id="aba-chamada" aria-selected="true" aria-controls="painel-chamada">Chamada</button>
+          <button type="button" role="tab" class="aba" id="aba-cancelamentos" aria-selected="false" aria-controls="painel-cancelamentos">Cancelamentos</button>
+        </div>
+        <div class="acoes">
+          <button class="botao botao--contorno botao--pequeno" type="button" id="btn-csv">Baixar planilha (CSV)</button>
+          <button class="botao botao--contorno botao--pequeno" type="button" id="btn-zap">Copiar lista</button>
+          <button class="botao botao--contorno botao--pequeno" type="button" id="btn-imprimir">Imprimir</button>
+        </div>
+      </div>
+
+      <div class="tabela-rolagem" id="painel-chamada" role="tabpanel" aria-labelledby="aba-chamada">
+        <table class="tabela">
+          <caption class="visualmente-oculto">Alunos confirmados no horário escolhido</caption>
+          <thead>
+            <tr>
+              <th scope="col">Presente</th>
+              <th scope="col">Vaga</th>
+              <th scope="col">Aluno</th>
+              <th scope="col">Turma</th>
+              <th scope="col">CTR</th>
+              <th scope="col">Experiência</th>
+              <th scope="col">WhatsApp</th>
+              <th scope="col">Código</th>
+              <th scope="col" class="nao-imprimir"><span class="visualmente-oculto">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody id="corpo-chamada"></tbody>
+        </table>
+      </div>
+
+      <div class="tabela-rolagem" id="painel-cancelamentos" role="tabpanel" aria-labelledby="aba-cancelamentos" hidden>
+        <table class="tabela">
+          <caption class="visualmente-oculto">Cancelamentos no horário escolhido</caption>
+          <thead>
+            <tr>
+              <th scope="col">Aluno</th>
+              <th scope="col">Turma</th>
+              <th scope="col">CTR</th>
+              <th scope="col">WhatsApp</th>
+              <th scope="col">Motivo</th>
+              <th scope="col">Quando</th>
+            </tr>
+          </thead>
+          <tbody id="corpo-cancelamentos"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Folha de assinaturas: só aparece ao imprimir (preenchida por js/professor.js) -->
+  <section class="folha" id="folha" aria-hidden="true"></section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/datas.js"></script>
+  <script src="js/armazenamento.js"></script>
+  <script src="js/professor.js"></script>
+</body>
+</html>
