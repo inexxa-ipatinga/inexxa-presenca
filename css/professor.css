@@ -1,0 +1,141 @@
+/* ==========================================================
+   ÁREA DO PROFESSOR + FOLHA DE ASSINATURAS (impressão)
+   ========================================================== */
+
+.prof { padding-block: clamp(2rem, 5vw, 3.5rem) 4rem; }
+.prof h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+.prof__lead { margin-top: .6rem; color: var(--texto-suave); }
+
+/* ---------- entrar ---------- */
+.prof__entrar { max-width: 460px; margin: clamp(1rem, 6vw, 4rem) auto 0; }
+.cartao-form {
+  margin-top: 1.5rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-grande);
+  padding: 1.5rem;
+  box-shadow: var(--sombra);
+  display: grid;
+  gap: 1rem;
+}
+.cartao-form .campo { margin: 0; }
+.campo[hidden] { display: none; }
+
+/* ---------- cabeçalho e filtros ---------- */
+.prof__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 1.5rem;
+}
+.filtros { display: flex; flex-wrap: wrap; gap: 1rem; }
+.filtros .campo { margin: 0; min-width: 12rem; }
+
+/* ---------- resumo ---------- */
+.resumo {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: .8rem;
+}
+@media (max-width: 640px) { .resumo { grid-template-columns: repeat(2, 1fr); } }
+.resumo li {
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: .9rem 1.1rem;
+  display: grid;
+}
+.resumo strong { font-family: var(--fonte-mono); font-size: 2.1rem; line-height: 1.1; color: var(--solda); }
+.resumo span { color: var(--texto-suave); font-size: .95rem; }
+
+/* ---------- abas e ferramentas ---------- */
+.barra-ferramentas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem 1rem;
+  margin-bottom: .9rem;
+}
+.abas { display: flex; gap: .4rem; }
+.aba {
+  font: inherit;
+  font-weight: 700;
+  padding: .55rem 1.1rem;
+  border-radius: 999px;
+  border: 2px solid var(--linha);
+  background: var(--superficie);
+  color: var(--texto);
+  cursor: pointer;
+}
+.aba.is-ativa { background: var(--solda); border-color: var(--solda); color: #101a15; }
+.acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* ---------- tabelas ---------- */
+.tabela-rolagem {
+  overflow-x: auto;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+.tabela-rolagem[hidden] { display: none; }
+.tabela { width: 100%; border-collapse: collapse; font-size: .98rem; min-width: 720px; }
+.tabela th {
+  text-align: left;
+  font-size: .88rem;
+  color: var(--texto-suave);
+  font-weight: 700;
+  background: var(--superficie-2);
+  padding: .7rem .9rem;
+  border-bottom: 1px solid var(--linha);
+}
+.tabela td { padding: .7rem .9rem; border-bottom: 1px solid var(--linha); vertical-align: top; }
+.tabela tr:last-child td { border-bottom: 0; }
+.tabela tr.is-presente td { background: rgba(74, 222, 154, .09); }
+.tabela .nome { font-weight: 700; }
+.tabela code { font-family: var(--fonte-mono); font-size: .88rem; color: var(--solda); }
+.tabela .vazio { border: 0; }
+.tabela input[type="checkbox"] { width: 1.4rem; height: 1.4rem; accent-color: var(--solda); cursor: pointer; }
+.tabela .motivo-cat { font-weight: 700; display: block; color: var(--solda); }
+
+/* ---------- folha de assinaturas: só aparece ao imprimir ---------- */
+.folha { display: none; }
+
+@media print {
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+
+  :root { color-scheme: light; }
+  html, body { background: #fff !important; color: #000 !important; }
+  body { background-image: none !important; font-size: 11pt; }
+
+  .topo, .aviso-modo, .toast, #tela-login, #tela-painel { display: none !important; }
+  .prof { padding: 0; width: 100%; }
+
+  .folha { display: block !important; color: #000; font-family: Arial, Helvetica, sans-serif; }
+  .folha * { color: #000; }
+  .folha__cab { display: flex; justify-content: space-between; align-items: flex-end; gap: 12mm; padding-bottom: 4mm; border-bottom: 2px solid #000; }
+  .folha__cab img { height: 12mm; width: auto; }
+  .folha__cab h1 { font-family: Arial, Helvetica, sans-serif; font-size: 17pt; font-weight: 800; letter-spacing: 0; text-align: right; }
+  .folha__info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5mm 8mm; margin: 4mm 0 5mm; font-size: 10.5pt; }
+  .folha__info b { font-weight: 700; }
+
+  .folha__tabela { width: 100%; border-collapse: collapse; }
+  .folha__tabela th, .folha__tabela td { border: 1px solid #000; padding: 0 2.5mm; text-align: left; }
+  .folha__tabela th { background: #e6e6e6 !important; font-size: 10pt; height: 8mm; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .folha__tabela td { height: 11.5mm; font-size: 11pt; }
+  .folha__tabela .col-n { width: 11mm; text-align: center; }
+  .folha__tabela .col-turma { width: 26mm; }
+  .folha__tabela .col-ctr { width: 30mm; font-size: 10pt; }
+  .folha__tabela .col-assin { width: 52mm; }
+  .folha__tabela tr { break-inside: avoid; }
+  .folha__tabela .sem-nome { color: #777 !important; font-size: 9pt; }
+
+  .folha__rodape { margin-top: 10mm; display: grid; grid-template-columns: 1.4fr 1fr; gap: 10mm; break-inside: avoid; }
+  .folha__linha { border-top: 1px solid #000; padding-top: 1.5mm; font-size: 10pt; margin-top: 12mm; }
+  .folha__total { font-size: 10.5pt; line-height: 2; }
+}

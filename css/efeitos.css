@@ -1,0 +1,205 @@
+/* ==========================================================
+   EFEITOS E INTERAÇÕES
+   moldura animada do GIF, brilho que segue o dedo/mouse,
+   crachá ao vivo, explorador de peças, confete
+   (tudo é desligado para quem pede "menos movimento")
+   ========================================================== */
+
+/* ---------- moldura animada do GIF ---------- */
+@property --giro {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.abertura__figura.moldura {
+  padding: 3px;
+  border-radius: 22px;
+  background: conic-gradient(from var(--giro), var(--solda), var(--verde), var(--azul), var(--verde), var(--solda));
+  box-shadow: 0 0 60px -10px rgba(63, 207, 153, .35), 0 30px 50px -25px rgba(0, 0, 0, .9);
+  animation: girar 7s linear infinite;
+  max-width: 640px;
+  justify-self: end;
+}
+.abertura__figura.moldura img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 19px;
+  filter: none;
+  background: #050b09;
+}
+@keyframes girar { to { --giro: 360deg; } }
+
+@media (max-width: 880px) {
+  .abertura__figura.moldura { justify-self: center; width: 100%; max-width: 560px; }
+}
+
+/* ---------- brilho que acompanha o mouse/dedo ---------- */
+.sexta, .turno, .trilha__etapa, .minha, .painel-peca, .pecas li { position: relative; }
+.sexta::after, .turno::after, .trilha__etapa::after, .minha::after, .painel-peca::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(244, 194, 31, .16), transparent 65%);
+  opacity: 0;
+  transition: opacity .25s;
+  pointer-events: none;
+}
+.sexta:hover::after, .turno:hover::after, .trilha__etapa:hover::after,
+.minha:hover::after, .painel-peca:hover::after { opacity: 1; }
+.sexta--bloqueada::after, .turno--off::after { display: none; }
+
+/* ---------- entrada suave ao rolar a página ---------- */
+.js-revelar .revelar { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
+.js-revelar .revelar.is-visivel { opacity: 1; transform: none; }
+
+/* ---------- crachá que se monta enquanto o aluno digita ---------- */
+.cracha {
+  position: relative;
+  width: min(100%, 360px);
+  margin-bottom: 1.5rem;
+  padding: 1.5rem 1.25rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid var(--linha-forte);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(244, 194, 31, .18), transparent 45%),
+    linear-gradient(145deg, #145a45, #0b2a21);
+  box-shadow: 0 20px 30px -20px rgba(0, 0, 0, .9);
+  display: grid;
+  gap: .2rem;
+  transform: rotate(-1.2deg);
+  transition: transform .3s;
+}
+.cracha:hover { transform: rotate(0deg); }
+.cracha__furo {
+  position: absolute;
+  top: .55rem; left: 50%;
+  width: 3.2rem; height: .55rem;
+  margin-left: -1.6rem;
+  border-radius: 999px;
+  background: var(--superficie);
+  border: 1px solid var(--linha-forte);
+}
+.cracha__topo { display: flex; align-items: center; gap: .5rem; font-weight: 800; letter-spacing: .08em; font-size: .95rem; margin-bottom: .6rem; }
+.cracha__topo img { border-radius: 8px; }
+.cracha__nome {
+  font-family: var(--fonte-titulo);
+  font-weight: 800;
+  font-size: 1.4rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  min-height: 1.6em;
+  margin-bottom: .3rem;
+}
+.cracha__nome.is-vazio { color: rgba(233, 242, 237, .45); }
+.cracha__linha { display: flex; gap: .6rem; align-items: baseline; font-size: .95rem; max-width: none; }
+.cracha__linha span { color: #b7d3c7; min-width: 3.2rem; }
+.cracha__linha b { font-family: var(--fonte-mono); font-weight: 700; color: var(--solda); overflow-wrap: anywhere; }
+.cracha__chip {
+  position: absolute;
+  right: 1.1rem; bottom: 1.1rem;
+  width: 2.4rem; height: 1.8rem;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 30%, rgba(0, 0, 0, .25) 30% 34%, transparent 34% 66%, rgba(0, 0, 0, .25) 66% 70%, transparent 70%),
+    linear-gradient(180deg, transparent 45%, rgba(0, 0, 0, .25) 45% 55%, transparent 55%),
+    var(--solda);
+}
+
+/* ---------- ajuda "não sei minha turma ou CTR" ---------- */
+.ajuda {
+  margin: -.25rem 0 1rem;
+  border: 1px dashed var(--linha-forte);
+  border-radius: var(--raio);
+  padding: .6rem .9rem;
+  font-size: .95rem;
+}
+.ajuda summary { cursor: pointer; font-weight: 650; color: var(--verde); }
+.ajuda[open] { background: rgba(63, 207, 153, .06); }
+.ajuda p { margin-top: .5rem; color: var(--texto-suave); }
+
+/* ---------- explorador de peças ---------- */
+.explorador {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  align-items: start;
+  margin-bottom: 3rem;
+}
+@media (max-width: 960px) { .explorador { grid-template-columns: 1fr; } }
+
+.explorador__figura {
+  margin: 0;
+  padding: 1rem;
+  border-radius: var(--raio-grande);
+  border: 1px solid var(--linha-forte);
+  background: radial-gradient(ellipse at 50% 40%, rgba(20, 90, 69, .5), rgba(7, 16, 13, .9) 70%);
+}
+.explorador__figura svg, .explorador__figura img { width: 100%; height: auto; }
+
+.explorador__titulo { font-size: 1.6rem; margin-bottom: 1rem; }
+.explorador__botoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.chip {
+  font: inherit;
+  font-weight: 700;
+  padding: .5rem 1rem;
+  border-radius: 999px;
+  border: 2px solid var(--linha-forte);
+  background: var(--superficie);
+  color: var(--texto);
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.chip:hover { border-color: var(--solda); }
+.chip.is-ativa { background: var(--solda); border-color: var(--solda); color: #101a15; }
+.chip.is-vista:not(.is-ativa)::after { content: " ✓"; color: var(--ok); }
+
+.painel-peca {
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-left: 5px solid var(--solda);
+  border-radius: var(--raio);
+  padding: 1.25rem 1.4rem;
+  min-height: 15rem;
+  display: grid;
+  align-content: start;
+  gap: .75rem;
+}
+.painel-peca h4 { font-family: var(--fonte-titulo); font-size: 1.5rem; letter-spacing: -.01em; margin: 0; line-height: 1.15; }
+.painel-peca p { max-width: none; }
+.painel-peca__vazio { color: var(--texto-suave); }
+.painel-peca__dica { background: var(--solda-fundo); border-radius: 8px; padding: .6rem .8rem; }
+.painel-peca__dica b { color: var(--solda); }
+.painel-peca__aula { color: var(--texto-suave); font-size: .95rem; }
+.painel-peca.is-nova { animation: surgir .35s ease; }
+@keyframes surgir { from { opacity: .3; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.explorador__progresso { margin-top: 1rem; }
+.explorador__progresso p { font-size: .98rem; color: var(--texto-suave); }
+.explorador__progresso strong { font-family: var(--fonte-mono); color: var(--solda); font-size: 1.15rem; }
+.explorador__selo {
+  margin-top: .5rem;
+  display: inline-block;
+  background: var(--solda);
+  color: #101a15 !important;
+  font-weight: 800;
+  padding: .35rem .8rem;
+  border-radius: 8px;
+}
+.explorador__selo[hidden] { display: none; }
+
+/* peças dentro do desenho (SVG em linha) */
+.peca { cursor: pointer; transition: filter .2s; outline: none; }
+.peca:hover, .peca:focus-visible { filter: drop-shadow(0 0 7px rgba(244, 194, 31, .95)); }
+.peca.is-ativa { filter: drop-shadow(0 0 9px #f4c21f) drop-shadow(0 0 2px #ffffff); }
+.peca:not(.is-vista):not(.is-ativa) { animation: piscar 2.2s ease-in-out infinite; }
+@keyframes piscar {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(244, 194, 31, 0)); }
+  50% { filter: drop-shadow(0 0 5px rgba(244, 194, 31, .75)); }
+}
+
+.pecas__titulo { margin-bottom: 1.25rem; font-size: 1.5rem; }
+
+/* ---------- confete ---------- */
+.confete { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; }

@@ -1,0 +1,290 @@
+/* ==========================================================
+   BASE: fontes, cores, tipografia e estrutura geral
+   Tema escuro "bancada de eletrônica": fundo verde-escuro de
+   placa, amarelo de solda como destaque.
+   ========================================================== */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("../fonts/figtree-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Superfícies */
+  --fundo: #07100d;
+  --superficie: #0d1915;
+  --superficie-2: #12231d;
+  --linha: #244237;
+  --linha-forte: #3a6555;
+
+  /* Texto */
+  --texto: #e9f2ed;
+  --texto-suave: #9db5aa;
+
+  /* Destaques */
+  --solda: #f4c21f;
+  --solda-brilho: rgba(244, 194, 31, .28);
+  --solda-fundo: rgba(244, 194, 31, .12);
+  --verde: #3fcf99;
+  --placa: #145a45;
+  --azul: #58a6ff;
+  --erro: #ff8a80;
+  --erro-fundo: rgba(255, 107, 97, .12);
+  --erro-linha: rgba(255, 107, 97, .45);
+  --ok: #4ade9a;
+
+  --fonte-titulo: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --fonte-texto: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fonte-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --raio: 10px;
+  --raio-grande: 18px;
+  --sombra: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 20px 40px -24px rgba(0, 0, 0, .8);
+
+  --espaco-secao: clamp(3rem, 7vw, 5.5rem);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; background: var(--fundo); }
+
+body {
+  margin: 0;
+  font-family: var(--fonte-texto);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--texto);
+  background-color: var(--fundo);
+  /* malha de pontos, como furos de uma placa de ensaio */
+  background-image: radial-gradient(rgba(63, 207, 153, .11) 1px, transparent 1px);
+  background-size: 26px 26px;
+  -webkit-font-smoothing: antialiased;
+}
+
+img, svg { max-width: 100%; height: auto; display: block; }
+
+h1, h2, h3 {
+  font-family: var(--fonte-titulo);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2.5rem, 6.4vw, 4.6rem); font-weight: 800; }
+h2 { font-size: clamp(1.9rem, 4vw, 2.8rem); font-weight: 750; }
+h3 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
+
+p { margin: 0; max-width: 62ch; }
+
+a { color: var(--verde); text-underline-offset: 3px; }
+a:hover { color: var(--solda); }
+
+:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection { background: var(--solda); color: #101a15; }
+
+.contem {
+  width: min(1180px, 100% - 2rem);
+  margin-inline: auto;
+}
+.contem--estreito { width: min(760px, 100% - 2rem); }
+
+.visualmente-oculto {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.pular {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  background: var(--solda);
+  color: #101a15;
+  padding: .6rem 1rem;
+  border-radius: var(--raio);
+  font-weight: 700;
+  z-index: 100;
+}
+.pular:focus { top: 1rem; }
+
+/* ---------- faixa de aviso do modo de teste ---------- */
+.aviso-modo {
+  background: var(--solda);
+  color: #101a15;
+  text-align: center;
+  font-size: .9rem;
+  font-weight: 600;
+  padding: .5rem 1rem;
+}
+.aviso-modo[hidden] { display: none; }
+
+/* ---------- topo ---------- */
+.topo {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(7, 16, 13, .86);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linha);
+}
+.topo__linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 4.25rem;
+}
+.topo__marca img { height: 38px; width: auto; }
+.topo__menu {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  font-size: .98rem;
+  font-weight: 600;
+}
+.topo__menu a { color: var(--texto); text-decoration: none; }
+.topo__menu a:hover { color: var(--solda); }
+.topo__menu .topo__prof {
+  color: var(--solda);
+  border: 1.5px solid var(--solda);
+  border-radius: 999px;
+  padding: .35rem .95rem;
+}
+.topo__menu .topo__prof:hover { background: var(--solda); color: #101a15; }
+
+@media (max-width: 880px) {
+  .topo__linha { flex-wrap: wrap; padding-block: .6rem; gap: .5rem 1rem; }
+  .topo__menu {
+    width: 100%;
+    overflow-x: auto;
+    gap: 1.1rem;
+    padding-bottom: .35rem;
+    white-space: nowrap;
+    font-size: .92rem;
+  }
+}
+
+/* ---------- abertura ---------- */
+.abertura {
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 70% at 85% 40%, rgba(20, 90, 69, .55), transparent 70%),
+    radial-gradient(ellipse 40% 50% at 5% 0%, rgba(244, 194, 31, .07), transparent 70%);
+}
+.abertura__grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+}
+.abertura__escola {
+  display: inline-block;
+  font-weight: 700;
+  color: #101a15;
+  background: var(--solda);
+  padding: .3rem .8rem;
+  border-radius: 6px;
+  font-size: .95rem;
+  margin-bottom: 1.25rem;
+}
+.abertura h1 { color: var(--texto); }
+.abertura__lead {
+  margin-top: 1.25rem;
+  font-size: 1.2rem;
+  color: var(--texto-suave);
+}
+.abertura__fatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2.5rem;
+  margin: 1.75rem 0;
+  padding: 1.1rem 0;
+  border-block: 1px solid var(--linha-forte);
+}
+.abertura__fatos dt { font-size: .9rem; color: var(--texto-suave); }
+.abertura__fatos dd {
+  margin: 0;
+  font-family: var(--fonte-mono);
+  font-weight: 700;
+  font-size: 1.3rem;
+  color: var(--solda);
+}
+.abertura__figura { margin: 0; position: relative; }
+.abertura__figura img {
+  width: 100%;
+  filter: drop-shadow(0 0 28px rgba(63, 207, 153, .25)) drop-shadow(0 24px 30px rgba(0, 0, 0, .6));
+}
+
+@media (max-width: 880px) {
+  .abertura__grade { grid-template-columns: 1fr; }
+  .abertura__figura { max-width: 480px; margin-inline: auto; }
+}
+
+/* ---------- contagem regressiva ---------- */
+.contagem {
+  display: grid;
+  gap: .15rem;
+  margin-bottom: 1.5rem;
+  padding: .9rem 1.1rem;
+  background: rgba(13, 25, 21, .85);
+  border: 1px solid var(--linha-forte);
+  border-left: 4px solid var(--solda);
+  border-radius: var(--raio);
+  width: fit-content;
+  max-width: 100%;
+}
+.contagem[hidden] { display: none; }
+.contagem__rotulo { font-size: .9rem; color: var(--texto-suave); }
+.contagem__data { font-weight: 700; }
+.contagem__tempo {
+  font-family: var(--fonte-mono);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  color: var(--solda);
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+}
+.contagem__tempo small { font-size: .55em; color: var(--texto-suave); margin: 0 .5em 0 .1em; font-weight: 500; }
+
+/* ---------- seções ---------- */
+.secao { padding-block: var(--espaco-secao); }
+.secao--faixa { background: rgba(18, 35, 29, .72); border-block: 1px solid var(--linha); }
+.secao--escura { background: #050b09; border-top: 1px solid var(--linha); }
+
+.secao__cab { margin-bottom: clamp(1.75rem, 3vw, 2.75rem); }
+.secao__cab p { margin-top: .75rem; color: var(--texto-suave); font-size: 1.1rem; }
+
+/* ---------- rodapé ---------- */
+.rodape { background: #040907; border-top: 1px solid var(--linha); color: var(--texto-suave); padding-block: 2rem; font-size: .95rem; }
+.rodape__linha { display: flex; align-items: center; gap: 1rem; }
+.rodape strong { color: var(--texto); }
+.rodape .rodape__linha img { flex: none; border-radius: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
