@@ -3,13 +3,11 @@ rules_version = '2';
 // REGRAS DO FIRESTORE - INEXXA presença
 //
 // Como usar: Firebase Console > Firestore Database > Regras > cole este
-// arquivo inteiro > Publicar. Troque o e-mail abaixo pelo do(s) professor(es).
+// arquivo inteiro > Publicar.
 //
 // Ideia central: o ID do documento é a própria vaga, por exemplo
 // "2026-11-27_manha_07". Um ID só pode ser criado uma vez, então o banco
 // impede que duas pessoas peguem a mesma vaga e que passem de 12 vagas.
-//
-// IMPORTANTE: teste no "Simulador de regras" do console antes de publicar.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -23,8 +21,7 @@ service cloud.firestore {
       return logado()
         && request.auth.token.email != null
         && request.auth.token.email in [
-          'professor1@exemplo.com',
-          'professor2@exemplo.com'
+          'professor@inexxa.com'
         ];
     }
 
