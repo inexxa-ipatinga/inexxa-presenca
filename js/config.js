@@ -38,7 +38,7 @@ window.INEXXA_CONFIG = {
 
   // Senha do painel do professor NO MODO LOCAL (só para testar).
   // No modo Firebase o login é por e-mail e senha, e esta senha não é usada.
-  pinProfessor: "38276011",
+  pinProfessor: "",
 
   // MODO COMPARTILHADO (recomendado em produção).
   // Com ativo: false, os dados ficam só no navegador de quem preencheu.
