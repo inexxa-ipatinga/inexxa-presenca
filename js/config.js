@@ -44,12 +44,14 @@ window.INEXXA_CONFIG = {
   // Com ativo: false, os dados ficam só no navegador de quem preencheu.
   // Para os alunos enxergarem a mesma lista, siga o README (Firebase).
   firebase: {
-    ativo: false,
+    ativo: true,
     config: {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      appId: ""
+      apiKey: "AIzaSyAd_RdCLRBA3bn7NEqzmIDTNJA3BajVfI0",
+      authDomain: "inexxa-presenca.firebaseapp.com",
+      projectId: "inexxa-presenca",
+      storageBucket: "inexxa-presenca.firebasestorage.app",
+      messagingSenderId: "751338285072",
+      appId: "1:751338285072:web:f9896ea9f7366ace10c295"
     }
   }
 };
