@@ -9,6 +9,38 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/componentes.css">
   <link rel="stylesheet" href="css/professor.css">
+  <style>
+    .topo__sair {
+      background: rgba(255, 255, 255, .08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, .25);
+      border-radius: 999px;
+      padding: .42rem 1rem;
+      font-weight: 700;
+      font-size: .88rem;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .topo__sair:hover {
+      background: rgba(239, 68, 68, .18);
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+    .barra-acoes {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin: 1.25rem 0;
+    }
+    .abas, .exportar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+      align-items: center;
+    }
+  </style>
 </head>
 <body>
   <div class="aviso-modo nao-imprimir" id="aviso-modo" hidden>
