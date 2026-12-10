@@ -74,6 +74,7 @@
         <div class="abas" role="tablist" aria-label="Seções">
           <button type="button" role="tab" class="aba is-ativa" id="aba-chamada" aria-selected="true" aria-controls="painel-chamada">Chamada</button>
           <button type="button" role="tab" class="aba" id="aba-cancelamentos" aria-selected="false" aria-controls="painel-cancelamentos">Cancelamentos</button>
+          <button type="button" role="tab" class="aba" id="aba-feedbacks" aria-selected="false" aria-controls="painel-feedbacks">Feedbacks (<span id="contagem-feedbacks">0</span>)</button>
         </div>
         <div class="acoes">
           <button class="botao botao--contorno botao--pequeno" type="button" id="btn-csv">Baixar planilha (CSV)</button>
@@ -116,6 +117,23 @@
             </tr>
           </thead>
           <tbody id="corpo-cancelamentos"></tbody>
+        </table>
+      </div>
+
+      <div class="tabela-rolagem" id="painel-feedbacks" role="tabpanel" aria-labelledby="aba-feedbacks" hidden>
+        <table class="tabela">
+          <caption class="visualmente-oculto">Sugestões e feedbacks enviados pelos alunos</caption>
+          <thead>
+            <tr>
+              <th scope="col">Assunto</th>
+              <th scope="col">Mensagem</th>
+              <th scope="col">Aluno</th>
+              <th scope="col">Turma</th>
+              <th scope="col">Data</th>
+              <th scope="col" class="nao-imprimir"><span class="visualmente-oculto">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody id="corpo-feedbacks"></tbody>
         </table>
       </div>
     </section>
