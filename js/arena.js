@@ -1,5 +1,6 @@
 /* ==========================================================
    ARENA TÉCNICA, RANKING MENSAL & BATALHA PVP 1v1 (arena.html)
+   Modo Corrida 20 Questões + Barras ao Vivo + Timer 90s + Anti-Cheat
    ========================================================== */
 (function () {
   "use strict";
@@ -86,22 +87,7 @@
     }
   ];
 
-  var BANCO_PVP = [
-    { q: "Qual componente armazena dados permanentemente mesmo sem energia?", op: ["Memória RAM", "SSD / HD", "Cache L3", "Registradores"], c: 1 },
-    { q: "Qual tecla geralmente entra na BIOS/UEFI ao ligar o PC?", op: ["Del ou F2", "Alt + F4", "Ctrl + C", "Barra de espaço"], c: 0 },
-    { q: "O cabo ATX principal da placa-mãe possui quantos pinos?", op: ["8 pinos", "24 pinos", "4 pinos", "6 pinos"], c: 1 },
-    { q: "Qual padrão de partição é exigido pelo Windows 11 UEFI?", op: ["MBR", "GPT", "FAT32", "NTFS-DOS"], c: 1 },
-    { q: "Onde se conecta o cabo HDMI quando há placa de vídeo dedicada?", op: ["Na placa-mãe", "Na placa de vídeo (GPU)", "Na fonte", "No gabinete"], c: 1 },
-    { q: "Qual recurso libera a velocidade anunciada da RAM DDR4/DDR5?", op: ["XMP / DOCP", "Secure Boot", "V-Sync", "CSM"], c: 0 },
-    { q: "O que significa a sigla CPU?", op: ["Central Processing Unit", "Computer Power Unit", "Control Panel User", "Core PCI Utility"], c: 0 },
-    { q: "Qual conector alimenta diretamente o processador na placa-mãe?", op: ["EPS 4+4 pinos", "SATA", "Molex", "USB 2.0"], c: 0 },
-    { q: "Para que serve a bateria CR2032 na placa-mãe?", op: ["Ligar o monitor", "Salvar hora e dados da BIOS", "Girar o cooler", "Acelerar o SSD"], c: 1 },
-    { q: "Qual pasta é aplicada entre o processador e o cooler?", op: ["Pasta térmica", "Pasta de dente", "Cola quente", "Graxa"], c: 0 },
-    { q: "Qual conector é usado em cabos de rede Ethernet?", op: ["RJ45", "RJ11", "DisplayPort", "P2"], c: 0 },
-    { q: "O que acontece se o cooler da CPU parar de girar?", op: ["O PC congela por frio", "Superaquece e desliga por proteção", "A internet cai", "O SSD formata"], c: 1 }
-  ];
-
-  /* ---------- filtro básico de nomes impróprios ---------- */
+  /* ---------- filtro de nomes impróprios ---------- */
   var BLOQUEADOS = /(porra|caralho|puta|merda|bosta|foda|fuder|cuzao|cuzão|viado|arrombado|piranha|buceta|pinto|rola|pau\b|xereca|hitler|nazis)/i;
   function validarNomeJogador(nome, turma) {
     var n = String(nome || "").trim().replace(/\s+/g, " ");
@@ -124,6 +110,7 @@
   var uid = null;
   var unsubPvp = null;
   var timerPvp = null;
+  var listenerVisibilidade = null;
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, txt) {
@@ -290,8 +277,8 @@
           ganhouXp = mod.xp;
           salvarEstado(st);
         } else if (passou) {
-          ganhouXp = 15;
-          st.xp += 15;
+          ganhouXp = 10;
+          st.xp += 10;
           salvarEstado(st);
         }
         box.appendChild(el("span", "modulo-tag", mod.titulo));
@@ -337,7 +324,12 @@
     desenhar();
   }
 
-  /* ---------- BATALHA PVP 1v1 ---------- */
+  /* ==========================================================
+     BATALHA PVP 1v1 — CORRIDA 20 QUESTÕES + BARRAS + TIMER 90s + ANTI-CHEAT
+     ========================================================== */
+  var TOTAL_QUESTOES_PVP = 20;
+  var TEMPO_GLOBAL_PVP = 90; // 90 segundos para completar a corrida de 20 questões
+
   function codigoSala() {
     var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     var s = "";
@@ -345,81 +337,166 @@
     return s;
   }
 
-  function sortearPerguntasPvp() {
-    var copia = BANCO_PVP.slice();
-    for (var i = copia.length - 1; i > 0; i--) {
+  function sortearPerguntasDeTodosQuizzes() {
+    var todas = [];
+    MODULOS.forEach(function (m) {
+      m.perguntas.forEach(function (p) {
+        todas.push({
+          q: p.q,
+          op: p.op.slice(),
+          c: p.c,
+          modulo: m.nivel
+        });
+      });
+    });
+    for (var i = todas.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
-      var tmp = copia[i]; copia[i] = copia[j]; copia[j] = tmp;
+      var tmp = todas[i]; todas[i] = todas[j]; todas[j] = tmp;
     }
-    return copia.slice(0, 7);
+    return todas.slice(0, TOTAL_QUESTOES_PVP);
+  }
+
+  // Embaralha as opções individualmente na tela de cada aluno (Anti-cola)
+  function embaralharOpcoesLocal(qObj) {
+    var lista = qObj.op.map(function (texto, idx) {
+      return { texto: texto, correta: idx === qObj.c };
+    });
+    for (var i = lista.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = lista[i]; lista[i] = lista[j]; lista[j] = tmp;
+    }
+    return lista;
+  }
+
+  function limparControlesPvp() {
+    if (unsubPvp) { unsubPvp(); unsubPvp = null; }
+    clearInterval(timerPvp);
+    timerPvp = null;
+    if (listenerVisibilidade) {
+      document.removeEventListener("visibilitychange", listenerVisibilidade);
+      listenerVisibilidade = null;
+    }
+  }
+
+  function garantirAuth(cb) {
+    if (db && uid) return cb();
+    Dados.iniciar().then(function () {
+      if (window.firebase && window.firebase.apps && window.firebase.apps.length) {
+        db = window.firebase.firestore();
+        var auth = window.firebase.auth();
+        if (auth.currentUser) {
+          uid = auth.currentUser.uid;
+          return cb();
+        }
+        return auth.signInAnonymously().then(function (cred) {
+          uid = cred.user.uid;
+          cb();
+        });
+      }
+      toast("Firebase não está ativo neste modo.");
+    }).catch(function (err) {
+      console.error(err);
+      toast("Erro de conexão. Recarregue a página.");
+    });
   }
 
   function criarSalaPvp(st) {
-    if (!db || !uid) return toast("Conectando ao servidor, aguarde 2 segundos...");
-    var code = codigoSala();
-    var perguntas = sortearPerguntasPvp();
-    var ref = db.collection("batalhas").doc(code);
-    ref.set({
-      status: "esperando",
-      perguntas: perguntas,
-      p1: { uid: uid, nome: st.nome, turma: st.turma, pontos: 0, resp: -1 },
-      p2: null,
-      atual: 0,
-      xpEntregue: false,
-      criadoEm: window.firebase.firestore.FieldValue.serverTimestamp()
-    }).then(function () {
-      entrarNaEscutaSala(code, "p1");
-    }).catch(function () { toast("Erro ao criar sala."); });
+    garantirAuth(function () {
+      var code = codigoSala();
+      var perguntas = sortearPerguntasDeTodosQuizzes();
+      var ref = db.collection("batalhas").doc(code);
+      ref.set({
+        status: "esperando",
+        perguntas: perguntas,
+        inicioTs: null,
+        p1: { uid: uid, nome: st.nome, turma: st.turma, idx: 0, acertos: 0, pontos: 0, terminouEm: 0 },
+        p2: null,
+        criadoEm: window.firebase.firestore.FieldValue.serverTimestamp()
+      }).then(function () {
+        entrarNaEscutaSala(code, "p1");
+      }).catch(function (err) {
+        console.error(err);
+        toast("Não foi possível criar a sala.");
+      });
+    });
   }
 
   function entrarSalaPvp(st, code) {
-    if (!db || !uid) return toast("Conectando ao servidor...");
-    code = String(code || "").trim().toUpperCase();
-    if (code.length < 4) return toast("Digite o código de 5 letras da sala.");
-    var ref = db.collection("batalhas").doc(code);
-    ref.get().then(function (snap) {
-      if (!snap.exists) return toast("Sala não encontrada. Confira o código.");
-      var d = snap.data();
-      if (d.p1 && d.p1.uid === uid) return entrarNaEscutaSala(code, "p1");
-      if (d.p2 && d.p2.uid === uid) return entrarNaEscutaSala(code, "p2");
-      if (d.status !== "esperando" || d.p2) return toast("Esta sala já está cheia ou encerrada.");
-      return ref.update({
-        status: "jogando",
-        p2: { uid: uid, nome: st.nome, turma: st.turma, pontos: 0, resp: -1 }
-      }).then(function () {
-        entrarNaEscutaSala(code, "p2");
+    garantirAuth(function () {
+      code = String(code || "").trim().toUpperCase();
+      if (code.length < 4) return toast("Digite o código de 5 letras da sala.");
+      var ref = db.collection("batalhas").doc(code);
+      ref.get().then(function (snap) {
+        if (!snap.exists) return toast("Sala não encontrada. Confira o código.");
+        var d = snap.data();
+        if (d.p1 && d.p1.uid === uid) {
+          return toast("Você não pode duelar contra si mesmo no mesmo navegador!");
+        }
+        if (d.p2 && d.p2.uid === uid) return entrarNaEscutaSala(code, "p2");
+        if (d.status !== "esperando" || d.p2) return toast("Esta sala já está cheia ou encerrada.");
+
+        return ref.update({
+          status: "jogando",
+          inicioTs: Date.now(),
+          p2: { uid: uid, nome: st.nome, turma: st.turma, idx: 0, acertos: 0, pontos: 0, terminouEm: 0 }
+        }).then(function () {
+          entrarNaEscutaSala(code, "p2");
+        });
+      }).catch(function (err) {
+        console.error(err);
+        toast("Erro ao entrar na sala.");
       });
-    }).catch(function () { toast("Não foi possível entrar na sala."); });
+    });
   }
 
   function entrarNaEscutaSala(code, meuLado) {
+    limparControlesPvp();
     $("pvp-lobby").hidden = true;
     var arena = $("pvp-arena");
     arena.hidden = false;
-    if (unsubPvp) unsubPvp();
-    clearInterval(timerPvp);
 
-    var ultimaQuestaoRenderizada = -1;
+    var ladoAdv = meuLado === "p1" ? "p2" : "p1";
+    var minhaQuestaoRenderizada = -1;
     var recompensaDada = false;
+    var penalidadesAba = 0;
+    var inicioLocal = 0;
+
+    // Anti-cheat: penaliza se o aluno sair da aba durante a partida para pesquisar
+    listenerVisibilidade = function () {
+      if (document.hidden && inicioLocal > 0 && !recompensaDada) {
+        penalidadesAba++;
+        toast("⚠️ Anti-cola: Não saia da aba durante o duelo! (-50 pts)");
+      }
+    };
+    document.addEventListener("visibilitychange", listenerVisibilidade);
 
     unsubPvp = db.collection("batalhas").doc(code).onSnapshot(function (snap) {
-      if (!snap.exists) return;
+      if (!snap.exists) {
+        limparControlesPvp();
+        arena.hidden = true;
+        $("pvp-lobby").hidden = false;
+        toast("A sala foi cancelada.");
+        return;
+      }
+
       var d = snap.data();
       var eu = d[meuLado];
-      var adv = d[meuLado === "p1" ? "p2" : "p1"];
+      var adv = d[ladoAdv];
+      var totalQ = (d.perguntas && d.perguntas.length) || TOTAL_QUESTOES_PVP;
 
-      if (d.status === "esperando") {
-        clearInterval(timerPvp);
+      /* ----- 1. SALA DE ESPERA ----- */
+      if (d.status === "esperando" || !adv) {
         arena.innerHTML = "";
-        arena.appendChild(el("span", "modulo-tag", "Sala criada · Aguardando oponente"));
-        var h2 = el("h2", null, "Código da Sala: " + code);
-        h2.style.cssText = "font-size:2rem;letter-spacing:.12em;color:var(--amarelo,#f5c518);margin:.5rem 0;";
+        arena.appendChild(el("span", "modulo-tag", "Sala Aberta · Aguardando Oponente"));
+        var h2 = el("h2", null, "Código: " + code);
+        h2.style.cssText = "font-size:2.1rem;letter-spacing:.14em;color:var(--amarelo,#f5c518);margin:.5rem 0;";
         arena.appendChild(h2);
-        arena.appendChild(el("p", null, "Passe este código para um colega digitar em 'Entrar em uma sala'. A batalha começa automaticamente assim que ele entrar!"));
+        arena.appendChild(el("p", null, "Passe este código para seu colega entrar. Assim que ele conectar, o nome dele aparece aqui e a corrida de 20 questões começa na hora!"));
+
         var btnSair = el("button", "botao botao--contorno botao--pequeno", "Cancelar sala");
         btnSair.type = "button";
         btnSair.addEventListener("click", function () {
-          unsubPvp();
+          limparControlesPvp();
           db.collection("batalhas").doc(code).delete();
           arena.hidden = true;
           $("pvp-lobby").hidden = false;
@@ -428,11 +505,53 @@
         return;
       }
 
-      if (d.status === "finalizado" || d.atual >= d.perguntas.length) {
-        clearInterval(timerPvp);
-        var ganhei = eu.pontos > adv.pontos;
-        var empate = eu.pontos === adv.pontos;
-        var xpGanho = ganhei ? 150 : (empate ? 90 : 40);
+      /* ----- Inicia relógio local sincronizado quando a partida começa ----- */
+      if (!inicioLocal) {
+        inicioLocal = Date.now();
+        toast("⚔️ Oponente conectado: " + adv.nome + "! Valendo!");
+        timerPvp = setInterval(function () {
+          var decorrido = Math.floor((Date.now() - inicioLocal) / 1000);
+          var restante = Math.max(0, TEMPO_GLOBAL_PVP - decorrido);
+          var elCron = $("pvp-cron");
+          if (elCron) {
+            elCron.textContent = restante + "s";
+            if (restante <= 15) elCron.style.color = "#ef4444";
+          }
+          if (restante <= 0) {
+            clearInterval(timerPvp);
+            if (eu.idx < totalQ) {
+              var updFim = {};
+              updFim[meuLado + ".idx"] = totalQ;
+              updFim[meuLado + ".terminouEm"] = Date.now();
+              db.collection("batalhas").doc(code).update(updFim).catch(console.error);
+            }
+          }
+        }, 500);
+      }
+
+      /* Atualiza as barrinhas de corrida em tempo real */
+      function atualizarBarras(pEu, pAdv) {
+        var bEu = $("barra-eu");
+        var bAdv = $("barra-adv");
+        var txtEu = $("prog-eu-txt");
+        var txtAdv = $("prog-adv-txt");
+        if (bEu) bEu.style.width = Math.min(100, Math.round((pEu.idx / totalQ) * 100)) + "%";
+        if (bAdv) bAdv.style.width = Math.min(100, Math.round((pAdv.idx / totalQ) * 100)) + "%";
+        if (txtEu) txtEu.textContent = pEu.idx + "/" + totalQ + " (" + pEu.acertos + " acertos)";
+        if (txtAdv) txtAdv.textContent = pAdv.idx + "/" + totalQ + " (" + pAdv.acertos + " acertos)";
+      }
+
+      /* ----- 2. RESULTADO FINAL (QUANDO OS DOIS TERMINAM OU O TEMPO ACABA) ----- */
+      var ambosTerminaram = eu.idx >= totalQ && adv.idx >= totalQ;
+      if (ambosTerminaram) {
+        limparControlesPvp();
+
+        var meusPtsFinal = Math.max(0, eu.pontos - (penalidadesAba * 50));
+        var advPtsFinal = adv.pontos;
+
+        var ganhei = meusPtsFinal > advPtsFinal;
+        var empate = meusPtsFinal === advPtsFinal;
+        var xpGanho = ganhei ? 50 : (empate ? 25 : 10);
 
         if (!recompensaDada) {
           recompensaDada = true;
@@ -442,14 +561,21 @@
         }
 
         arena.innerHTML = "";
-        arena.appendChild(el("span", "modulo-tag", "Fim da Batalha 1v1"));
+        arena.appendChild(el("span", "modulo-tag", "Resultado do Duelo 1v1 · 20 Questões"));
         arena.appendChild(el("h2", null, ganhei ? "🏆 Vitória na Bancada! (+" + xpGanho + " XP)" :
           (empate ? "🤝 Empate Técnico! (+" + xpGanho + " XP)" : "💪 Bom Duelo! (+" + xpGanho + " XP)")));
-        arena.appendChild(el("p", null, eu.nome + ": " + eu.pontos + " pts  ×  " + adv.nome + ": " + adv.pontos + " pts"));
+
+        var resumo = el("div", null, "");
+        resumo.style.cssText = "background:rgba(0,0,0,.3);padding:1rem;border-radius:12px;margin:1rem 0;line-height:1.6;";
+        resumo.innerHTML =
+          "<div><strong>" + eu.nome + " (" + (eu.turma || "") + "):</strong> " + eu.acertos + "/" + totalQ + " acertos · <strong>" + meusPtsFinal + " pts</strong></div>" +
+          "<div><strong>" + adv.nome + " (" + (adv.turma || "") + "):</strong> " + adv.acertos + "/" + totalQ + " acertos · <strong>" + advPtsFinal + " pts</strong></div>" +
+          (penalidadesAba > 0 ? "<div style='color:#ef4444;font-size:.85rem;margin-top:.4rem;'>Penalidade anti-cola aplicada: -" + (penalidadesAba * 50) + " pts</div>" : "");
+        arena.appendChild(resumo);
+
         var btnNovo = el("button", "botao botao--principal", "Voltar ao Lobby");
         btnNovo.type = "button";
         btnNovo.addEventListener("click", function () {
-          unsubPvp();
           arena.hidden = true;
           $("pvp-lobby").hidden = false;
         });
@@ -457,76 +583,99 @@
         return;
       }
 
-      if (meuLado === "p1" && d.p1.resp !== -1 && d.p2 && d.p2.resp !== -1) {
-        setTimeout(function () {
-          var prox = d.atual + 1;
-          db.collection("batalhas").doc(code).update({
-            atual: prox,
-            status: prox >= d.perguntas.length ? "finalizado" : "jogando",
-            "p1.resp": -1,
-            "p2.resp": -1
-          });
-        }, 900);
-      }
+      /* ----- 3. EU JÁ TERMINEI AS 20, AGUARDANDO O OPONENTE CONCLUIR ----- */
+      if (eu.idx >= totalQ) {
+        if (minhaQuestaoRenderizada !== 999) {
+          minhaQuestaoRenderizada = 999;
+          arena.innerHTML = "";
+          arena.appendChild(el("span", "modulo-tag", "Você completou as " + totalQ + " perguntas!"));
+          arena.appendChild(el("h2", null, "🏁 Linha de chegada cruzada!"));
+          arena.appendChild(el("p", null, "Aguardando " + adv.nome + " terminar ou o cronômetro encerrar para calcular o vencedor..."));
 
-      if (ultimaQuestaoRenderizada === d.atual && eu.resp !== -1) {
-        var stWait = $("pvp-wait-msg");
-        if (stWait) stWait.textContent = "Resposta registrada! Aguardando " + adv.nome + "...";
+          var boxBarras = el("div");
+          boxBarras.style.marginTop = "1rem";
+          boxBarras.innerHTML =
+            "<div style='margin-bottom:.75rem;'><div style='display:flex;justify-content:space-between;font-size:.88rem;'><strong>" + eu.nome + " (Você)</strong><span id='prog-eu-txt'></span></div><div class='xp-barra'><span id='barra-eu' style='width:100%'></span></div></div>" +
+            "<div><div style='display:flex;justify-content:space-between;font-size:.88rem;'><strong>" + adv.nome + "</strong><span id='prog-adv-txt'></span></div><div class='xp-barra'><span id='barra-adv' style='width:0%;background:#ef4444;'></span></div></div>";
+          arena.appendChild(boxBarras);
+        }
+        atualizarBarras(eu, adv);
         return;
       }
-      ultimaQuestaoRenderizada = d.atual;
 
-      var qObj = d.perguntas[d.atual];
-      var segundos = 15;
-      clearInterval(timerPvp);
+      /* ----- 4. RENDERIZA A QUESTÃO ATUAL DO JOGADOR (SEM ESPERAR O OUTRO) ----- */
+      if (minhaQuestaoRenderizada === eu.idx) {
+        atualizarBarras(eu, adv);
+        return;
+      }
+      minhaQuestaoRenderizada = eu.idx;
+
+      var qObj = d.perguntas[eu.idx];
+      var opcoesEmbaralhadas = embaralharOpcoesLocal(qObj);
+      var decorridoAtual = Math.floor((Date.now() - inicioLocal) / 1000);
+      var restanteAtual = Math.max(0, TEMPO_GLOBAL_PVP - decorridoAtual);
 
       arena.innerHTML = "";
-      var placar = el("div", "pvp-placar");
-      placar.innerHTML = "<div><strong>" + eu.nome + "</strong><br><span style='color:#10b981;font-weight:800;'>" + eu.pontos + " pts</span></div>" +
-        "<div class='pvp-timer' id='pvp-cron'>15s</div>" +
-        "<div><strong>" + adv.nome + "</strong><br><span style='color:#f5c518;font-weight:800;'>" + adv.pontos + " pts</span></div>";
-      arena.appendChild(placar);
 
-      arena.appendChild(el("span", "modulo-tag", "Rodada " + (d.atual + 1) + " de " + d.perguntas.length));
+      // Cabeçalho com cronômetro global + barrinhas de corrida em tempo real
+      var topoCorrida = el("div");
+      topoCorrida.style.cssText = "background:rgba(0,0,0,.35);padding:1rem;border-radius:12px;margin-bottom:1.25rem;";
+      topoCorrida.innerHTML =
+        "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem;'>" +
+          "<span style='font-size:.85rem;font-weight:700;opacity:.85;'>⚔️ CORRIDA AO VIVO · " + totalQ + " QUESTÕES</span>" +
+          "<span class='pvp-timer' id='pvp-cron'>" + restanteAtual + "s</span>" +
+        "</div>" +
+        "<div style='margin-bottom:.6rem;'>" +
+          "<div style='display:flex;justify-content:space-between;font-size:.85rem;'><strong>🟢 " + eu.nome + " (" + (eu.turma || "") + ")</strong><span id='prog-eu-txt'></span></div>" +
+          "<div class='xp-barra'><span id='barra-eu' style='width:0%'></span></div>" +
+        "</div>" +
+        "<div>" +
+          "<div style='display:flex;justify-content:space-between;font-size:.85rem;'><strong>🔴 " + adv.nome + " (" + (adv.turma || "") + ")</strong><span id='prog-adv-txt'></span></div>" +
+          "<div class='xp-barra'><span id='barra-adv' style='width:0%;background:linear-gradient(90deg,#f97316,#ef4444);'></span></div>" +
+        "</div>";
+      arena.appendChild(topoCorrida);
+      atualizarBarras(eu, adv);
+
+      arena.appendChild(el("span", "modulo-tag", "Questão " + (eu.idx + 1) + " de " + totalQ + (qObj.modulo ? " · " + qObj.modulo : "")));
       var h3 = el("h3", null, qObj.q);
       h3.style.margin = ".5rem 0 1.1rem";
       arena.appendChild(h3);
 
-      var waitMsg = el("p", null, "");
-      waitMsg.id = "pvp-wait-msg";
-      waitMsg.style.cssText = "color:var(--amarelo,#f5c518);font-weight:700;";
-
-      function responder(indiceEscolhido) {
-        clearInterval(timerPvp);
-        var btns = arena.querySelectorAll(".opcao-btn");
-        btns.forEach(function (b) { b.disabled = true; });
-        var acertou = indiceEscolhido === qObj.c;
-        if (indiceEscolhido >= 0 && btns[indiceEscolhido]) {
-          btns[indiceEscolhido].classList.add(acertou ? "is-certa" : "is-errada");
-        }
-        if (btns[qObj.c]) btns[qObj.c].classList.add("is-certa");
-
-        var ganho = acertou ? (100 + segundos * 5) : 0;
-        var upd = {};
-        upd[meuLado + ".resp"] = indiceEscolhido;
-        upd[meuLado + ".pontos"] = eu.pontos + ganho;
-        db.collection("batalhas").doc(code).update(upd);
-      }
-
-      qObj.op.forEach(function (textoOp, idxOp) {
-        var b = el("button", "opcao-btn", textoOp);
+      var clicado = false;
+      opcoesEmbaralhadas.forEach(function (opItem) {
+        var b = el("button", "opcao-btn", opItem.texto);
         b.type = "button";
-        b.addEventListener("click", function () { responder(idxOp); });
+        b.addEventListener("click", function () {
+          if (clicado) return;
+          clicado = true;
+
+          var btns = arena.querySelectorAll(".opcao-btn");
+          btns.forEach(function (btnEl) { btnEl.disabled = true; });
+          b.classList.add(opItem.correta ? "is-certa" : "is-errada");
+
+          var proxIdx = eu.idx + 1;
+          var novosAcertos = eu.acertos + (opItem.correta ? 1 : 0);
+          var ganhoPts = opItem.correta ? 100 : 0;
+          var terminouAgora = proxIdx >= totalQ;
+
+          // Bônus de +250 pts se terminar as 20 perguntas antes do oponente
+          var bonusVelocidade = (terminouAgora && adv.idx < totalQ) ? 250 : 0;
+
+          var upd = {};
+          upd[meuLado + ".idx"] = proxIdx;
+          upd[meuLado + ".acertos"] = novosAcertos;
+          upd[meuLado + ".pontos"] = eu.pontos + ganhoPts + bonusVelocidade;
+          if (terminouAgora) upd[meuLado + ".terminouEm"] = Date.now();
+
+          setTimeout(function () {
+            db.collection("batalhas").doc(code).update(upd).catch(console.error);
+          }, 260);
+        });
         arena.appendChild(b);
       });
-      arena.appendChild(waitMsg);
-
-      timerPvp = setInterval(function () {
-        segundos--;
-        var cron = $("pvp-cron");
-        if (cron) cron.textContent = Math.max(0, segundos) + "s";
-        if (segundos <= 0) responder(-2);
-      }, 1000);
+    }, function (err) {
+      console.error(err);
+      toast("Erro ao sincronizar duelo.");
     });
   }
 
@@ -552,101 +701,4 @@
         var row = el("div", "rank-item" + (pos <= 3 ? " top" + pos : ""));
         var colPos = el("strong", null, medalha);
         colPos.style.fontSize = pos <= 3 ? "1.35rem" : "1rem";
-        row.appendChild(colPos);
-
-        var colInfo = el("div");
-        var tit = el("strong", null, item.nome + (item.uid === uid ? " (Você)" : ""));
-        colInfo.appendChild(tit);
-        var sub = el("div", null, (item.turma || "") + " · " + (item.patente || ""));
-        sub.style.cssText = "font-size:.83rem;opacity:.8;";
-        colInfo.appendChild(sub);
-        row.appendChild(colInfo);
-
-        var colXp = el("strong", null, item.xp + " XP");
-        colXp.style.color = "var(--amarelo,#f5c518)";
-        row.appendChild(colXp);
-
-        box.appendChild(row);
-      });
-    }, console.error);
-  }
-
-  /* ---------- PATENTES ---------- */
-  function renderPatentes() {
-    var st = lerEstado();
-    var info = patenteAtual(st.xp).atual;
-    var box = $("lista-patentes");
-    if (!box) return;
-    box.innerHTML = "";
-    PATENTES.forEach(function (p) {
-      var card = el("div", "patente-item" + (p.nome === info.nome ? " is-atual" : ""));
-      card.appendChild(el("strong", null, p.icone + " " + p.nome));
-      var sub = el("p", null, "A partir de " + p.min + " XP");
-      sub.style.cssText = "margin:.25rem 0 0;font-size:.85rem;opacity:.8;";
-      card.appendChild(sub);
-      box.appendChild(card);
-    });
-  }
-
-  /* ---------- NAVEGAÇÃO E INÍCIO ---------- */
-  function trocarAba(tab) {
-    document.querySelectorAll(".arena-aba").forEach(function (b) {
-      b.classList.toggle("is-ativa", b.getAttribute("data-tab") === tab);
-    });
-    ["modulos", "pvp", "ranking", "patentes"].forEach(function (id) {
-      $("sec-" + id).hidden = id !== tab;
-    });
-  }
-
-  function iniciar() {
-    document.querySelectorAll(".arena-aba").forEach(function (b) {
-      b.addEventListener("click", function () { trocarAba(b.getAttribute("data-tab")); });
-    });
-
-    $("btn-editar-jogador").addEventListener("click", abrirModalJogador);
-
-    $("jog-cancelar").addEventListener("click", function () { $("dlg-jogador").close(); });
-    $("form-jogador").addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      var nomeLimpo = $("jog-nome").value.trim().replace(/\s+/g, " ");
-      var turmaLimpa = $("jog-turma").value.trim().toUpperCase();
-      var erro = validarNomeJogador(nomeLimpo, turmaLimpa);
-      var caixaErro = $("aviso-jogador");
-      if (erro) {
-        caixaErro.textContent = erro;
-        caixaErro.hidden = false;
-        return;
-      }
-      caixaErro.hidden = true;
-      var st = lerEstado();
-      st.nome = nomeLimpo;
-      st.turma = turmaLimpa;
-      salvarEstado(st);
-      $("dlg-jogador").close();
-      toast("Perfil atualizado!");
-    });
-
-    $("btn-criar-sala").addEventListener("click", function () {
-      exigirPerfil(function (st) { criarSalaPvp(st); });
-    });
-
-    $("btn-entrar-sala").addEventListener("click", function () {
-      exigirPerfil(function (st) { entrarSalaPvp(st, $("input-codigo-sala").value); });
-    });
-
-    renderPerfil();
-    renderModulos();
-
-    Dados.iniciar().then(function () {
-      if (window.firebase && window.firebase.apps && window.firebase.apps.length) {
-        db = window.firebase.firestore();
-        var auth = window.firebase.auth();
-        uid = auth.currentUser ? auth.currentUser.uid : null;
-        observarRanking();
-        sincronizarRanking(lerEstado());
-      }
-    }).catch(console.error);
-  }
-
-  iniciar();
-})();
+        row.appendChild(colPos
