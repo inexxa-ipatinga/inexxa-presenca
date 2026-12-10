@@ -43,6 +43,84 @@
     tempoToast = setTimeout(function () { t.hidden = true; }, 3800);
   }
 
+  /* ---------- conquistas do técnico ---------- */
+  var CHAVE_CONQUISTAS = "inexxa.v5.conquistas";
+  function lerConquistas() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_CONQUISTAS)) || {}; } catch (e) { return {}; }
+  }
+  function desbloquearConquista(chave) {
+    var c = lerConquistas();
+    if (c[chave]) return;
+    c[chave] = true;
+    try { localStorage.setItem(CHAVE_CONQUISTAS, JSON.stringify(c)); } catch (e) { /* ignora */ }
+    renderConquistas();
+  }
+
+  function renderConquistas() {
+    var grade = $("conquistas-grade");
+    var placar = $("conquistas-placar");
+    if (!grade || !placar) return;
+
+    var c = lerConquistas();
+    var temReserva = Dados.minhas.listar().length > 0 || !!c.presenca;
+    var explorouPecas = !$("expl-selo").hidden || !!c.explorador;
+    var fezQuiz = !!c.quiz;
+    var baixouComp = !!c.preparado;
+
+    var medalhas = [
+      { ok: temReserva, icone: "🎫", titulo: "Presença Garantida", desc: "Confirmou vaga na bancada de sexta-feira." },
+      { ok: explorouPecas, icone: "🖥️", titulo: "Explorador de Hardware", desc: "Descobriu todas as 5 peças da placa-mãe." },
+      { ok: fezQuiz, icone: "⚡", titulo: "Mente Técnica", desc: "Completou o teste rápido de hardware." },
+      { ok: baixouComp, icone: "📅", titulo: "Técnico Preparado", desc: "Copiou o comprovante ou salvou na agenda." }
+    ];
+
+    var totalOk = medalhas.filter(function (m) { return m.ok; }).length;
+    placar.textContent = totalOk + " / " + medalhas.length + " desbloqueadas";
+
+    grade.innerHTML = "";
+    medalhas.forEach(function (m) {
+      var card = el("div");
+      card.style.cssText = "padding:1rem;border-radius:12px;border:1px solid " +
+        (m.ok ? "rgba(245,197,24,.45)" : "rgba(255,255,255,.08)") +
+        ";background:" + (m.ok ? "rgba(245,197,24,.08)" : "rgba(0,0,0,.2)") +
+        ";opacity:" + (m.ok ? "1" : ".55") + ";transition:all .2s;";
+
+      var topo = el("div");
+      topo.style.cssText = "display:flex;align-items:center;gap:.55rem;margin-bottom:.35rem;";
+      topo.appendChild(el("span", null, m.ok ? m.icone : "🔒"));
+      var tit = el("strong", null, m.titulo);
+      tit.style.fontSize = ".95rem";
+      topo.appendChild(tit);
+      card.appendChild(topo);
+
+      var desc = el("p", null, m.desc);
+      desc.style.cssText = "margin:0;font-size:.82rem;opacity:.85;line-height:1.35;";
+      card.appendChild(desc);
+
+      grade.appendChild(card);
+    });
+  }
+
+  function monitorarConquistasAutomaticas() {
+    document.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
+      if (!btn) return;
+      if (btn.hasAttribute("data-peca")) {
+        setTimeout(function () {
+          if ($("expl-selo") && !$("expl-selo").hidden) desbloquearConquista("explorador");
+        }, 120);
+      }
+      if (btn.closest && btn.closest("#quiz-area")) {
+        setTimeout(function () {
+          var textoQuiz = ($("quiz-area") && $("quiz-area").textContent) || "";
+          if (/acertou|nível sugerido|usar este nível|refazer/i.test(textoQuiz)) {
+            desbloquearConquista("quiz");
+          }
+        }, 150);
+      }
+    });
+  }
+
   /* ---------- contagens ---------- */
   function doTurno(data, turnoId) {
     return estado.reservas
@@ -277,6 +355,7 @@
     renderEscolha();
     renderBotao();
     renderMinhas();
+    renderConquistas();
   }
 
   /* ---------- formulário ---------- */
@@ -348,6 +427,7 @@
           turma: reg.turma, ctr: reg.ctr, whatsapp: reg.whatsapp, codigo: reg.codigo
         });
         Dados.perfil.salvar({ nome: reg.nome, turma: reg.turma, ctr: reg.ctr, whatsapp: reg.whatsapp, nivel: reg.nivel });
+        desbloquearConquista("presenca");
         estado.enviando = false;
         renderTudo();
         abrirComprovante(reg);
@@ -442,11 +522,15 @@
     var dlg = $("dlg-comprovante");
     $("comp-fechar").addEventListener("click", function () { dlg.close(); });
     $("comp-copiar").addEventListener("click", function () {
+      desbloquearConquista("preparado");
       copiar(textoComprovante(comprovanteAtual))
         .then(function () { toast("Comprovante copiado."); })
         .catch(function () { toast("Não consegui copiar. Tire um print da tela."); });
     });
-    $("comp-agenda").addEventListener("click", function () { baixarCalendario(comprovanteAtual); });
+    $("comp-agenda").addEventListener("click", function () {
+      desbloquearConquista("preparado");
+      baixarCalendario(comprovanteAtual);
+    });
     fecharAoClicarFora(dlg);
   }
 
@@ -598,6 +682,7 @@
     iniciarComprovante();
     iniciarCancelamento();
     iniciarFeedback();
+    monitorarConquistasAutomaticas();
     renderTudo();
 
     Dados.iniciar().then(function () {
