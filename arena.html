@@ -165,17 +165,22 @@
 
   <!-- Modal Identificação do Jogador -->
   <dialog class="caixa" id="dlg-jogador">
-    <form class="caixa__corpo" id="form-jogador" method="dialog">
+    <form class="caixa__corpo" id="form-jogador" method="dialog" novalidate>
       <h2>Seu perfil na Arena</h2>
-      <p class="caixa__nota">Informe seu nome e turma para aparecer no Ranking Mensal e nas Batalhas 1v1.</p>
+      <p class="caixa__nota">Informe seu <strong>nome real e turma</strong> para aparecer no Ranking Mensal e nas Batalhas 1v1.</p>
+      <div style="background:rgba(245,197,24,.1);border:1px solid rgba(245,197,24,.35);border-radius:10px;padding:.75rem .9rem;margin-bottom:1rem;font-size:.86rem;line-height:1.45;">
+        ⚠️ <strong>Atenção:</strong> Use <strong>o mesmo nome completo e turma do seu agendamento</strong>. Apelidos ofensivos, nomes impróprios ou de brincadeira serão removidos do ranking pelo professor.
+      </div>
+      <p id="jog-vinculo-aviso" hidden style="color:#10b981;font-size:.85rem;font-weight:700;margin:0 0 .85rem;"></p>
       <div class="campo">
-        <label for="jog-nome">Nome completo</label>
-        <input id="jog-nome" type="text" maxlength="70" required placeholder="Ex.: Lucas Gabriel">
+        <label for="jog-nome">Nome completo (igual ao da chamada)</label>
+        <input id="jog-nome" type="text" maxlength="70" required placeholder="Ex.: Lucas Gabriel Silva">
       </div>
       <div class="campo">
         <label for="jog-turma">Turma</label>
         <input id="jog-turma" type="text" maxlength="30" required placeholder="Ex.: TQ3">
       </div>
+      <div class="aviso aviso--erro" id="aviso-jogador" role="alert" hidden></div>
       <div class="caixa__acoes">
         <button type="button" class="botao botao--contorno" id="jog-cancelar">Fechar</button>
         <button type="submit" class="botao botao--principal">Salvar perfil</button>
