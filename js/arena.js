@@ -101,6 +101,23 @@
     { q: "O que acontece se o cooler da CPU parar de girar?", op: ["O PC congela por frio", "Superaquece e desliga por proteção", "A internet cai", "O SSD formata"], c: 1 }
   ];
 
+  /* ---------- filtro básico de nomes impróprios ---------- */
+  var BLOQUEADOS = /(porra|caralho|puta|merda|bosta|foda|fuder|cuzao|cuzão|viado|arrombado|piranha|buceta|pinto|rola|pau\b|xereca|hitler|nazis)/i;
+  function validarNomeJogador(nome, turma) {
+    var n = String(nome || "").trim().replace(/\s+/g, " ");
+    var t = String(turma || "").trim().replace(/\s+/g, " ");
+    if (n.length < 4 || n.indexOf(" ") === -1) {
+      return "Informe seu nome e sobrenome (igual ao do agendamento).";
+    }
+    if (t.length < 2) {
+      return "Informe a sua turma (ex.: TQ3).";
+    }
+    if (BLOQUEADOS.test(n) || BLOQUEADOS.test(t) || /^(teste|admin|professor|anonimo|anônimo|asdf|1234)/i.test(n)) {
+      return "Use seu nome real da chamada. Nomes impróprios ou de teste não são permitidos.";
+    }
+    return "";
+  }
+
   /* ---------- estado do jogador ---------- */
   var CHAVE_ARENA = "inexxa.arena.v1";
   var db = null;
@@ -122,13 +139,24 @@
     setTimeout(function () { t.hidden = true; }, 3500);
   }
 
+  function dadosDoAgendamento() {
+    var p = Dados.perfil.ler() || {};
+    var minhas = Dados.minhas.listar() || [];
+    var ultima = minhas.length ? minhas[minhas.length - 1] : null;
+    return {
+      nome: (ultima && ultima.nome) || p.nome || "",
+      turma: (ultima && ultima.turma) || p.turma || "",
+      temAgendamento: !!(ultima || (p.nome && p.turma))
+    };
+  }
+
   function lerEstado() {
-    var p = Dados.perfil.ler();
+    var ag = dadosDoAgendamento();
     var salvo = {};
     try { salvo = JSON.parse(localStorage.getItem(CHAVE_ARENA)) || {}; } catch (e) { /* ignora */ }
     return {
-      nome: salvo.nome || p.nome || "",
-      turma: salvo.turma || p.turma || "",
+      nome: ag.nome || salvo.nome || "",
+      turma: ag.turma || salvo.turma || "",
       xp: Number(salvo.xp || 0),
       concluidos: salvo.concluidos || {}
     };
@@ -192,12 +220,26 @@
     renderPatentes();
   }
 
-  function exigirPerfil(cb) {
+  function abrirModalJogador() {
     var st = lerEstado();
-    if (st.nome && st.turma) return cb(st);
+    var ag = dadosDoAgendamento();
     $("jog-nome").value = st.nome;
     $("jog-turma").value = st.turma;
+    var avisoVinc = $("jog-vinculo-aviso");
+    if (ag.temAgendamento) {
+      avisoVinc.textContent = "✓ Dados preenchidos automaticamente a partir do seu agendamento.";
+      avisoVinc.hidden = false;
+    } else {
+      avisoVinc.hidden = true;
+    }
+    $("aviso-jogador").hidden = true;
     $("dlg-jogador").showModal();
+  }
+
+  function exigirPerfil(cb) {
+    var st = lerEstado();
+    if (st.nome && st.turma && !validarNomeJogador(st.nome, st.turma)) return cb(st);
+    abrirModalJogador();
   }
 
   /* ---------- MÓDULOS DE TREINO ---------- */
@@ -561,19 +603,24 @@
       b.addEventListener("click", function () { trocarAba(b.getAttribute("data-tab")); });
     });
 
-    $("btn-editar-jogador").addEventListener("click", function () {
-      var st = lerEstado();
-      $("jog-nome").value = st.nome;
-      $("jog-turma").value = st.turma;
-      $("dlg-jogador").showModal();
-    });
+    $("btn-editar-jogador").addEventListener("click", abrirModalJogador);
 
     $("jog-cancelar").addEventListener("click", function () { $("dlg-jogador").close(); });
     $("form-jogador").addEventListener("submit", function (ev) {
       ev.preventDefault();
+      var nomeLimpo = $("jog-nome").value.trim().replace(/\s+/g, " ");
+      var turmaLimpa = $("jog-turma").value.trim().toUpperCase();
+      var erro = validarNomeJogador(nomeLimpo, turmaLimpa);
+      var caixaErro = $("aviso-jogador");
+      if (erro) {
+        caixaErro.textContent = erro;
+        caixaErro.hidden = false;
+        return;
+      }
+      caixaErro.hidden = true;
       var st = lerEstado();
-      st.nome = $("jog-nome").value.trim();
-      st.turma = $("jog-turma").value.trim().toUpperCase();
+      st.nome = nomeLimpo;
+      st.turma = turmaLimpa;
       salvarEstado(st);
       $("dlg-jogador").close();
       toast("Perfil atualizado!");
