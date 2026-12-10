@@ -109,6 +109,15 @@
     return digitos || "—";
   }
 
+  function linkLembreteZap(r) {
+    var primeiroNome = String(r.nome || "").trim().split(" ")[0] || "aluno";
+    var t = D.turnoPorId(r.turno);
+    var dataTxt = D.formatarCurta(r.data);
+    var horaTxt = t ? D.faixa(t) : "";
+    var msg = "Fala, " + primeiroNome + "! Tudo certo? Aqui é o professor da INEXXA. Passando para lembrar da nossa aula prática de Montagem e Manutenção de Computadores na sexta (" + dataTxt + "), das " + horaTxt + ". Sua vaga #" + r.slot + " está confirmada! Se não puder ir, lembre-se de cancelar no site para liberar a bancada para um colega.";
+    return "https://wa.me/55" + Dados.soDigitos(r.whatsapp) + "?text=" + encodeURIComponent(msg);
+  }
+
   /* ---------- render ---------- */
   function render() {
     var lista = confirmados();
@@ -153,8 +162,9 @@
 
       var tdZ = el("td");
       if (r.whatsapp) {
-        var a = el("a", null, formatarZap(r.whatsapp));
-        a.href = "https://wa.me/55" + Dados.soDigitos(r.whatsapp);
+        var a = el("a", null, "💬 " + formatarZap(r.whatsapp));
+        a.href = linkLembreteZap(r);
+        a.title = "Enviar lembrete no WhatsApp com mensagem pronta";
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         tdZ.appendChild(a);
