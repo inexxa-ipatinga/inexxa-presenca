@@ -3,146 +3,177 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
   <title>Área do professor | INEXXA</title>
+  <meta name="robots" content="noindex,nofollow">
   <link rel="icon" type="image/svg+xml" href="img/logo-icon.svg">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/componentes.css">
   <link rel="stylesheet" href="css/professor.css">
 </head>
-<body class="pagina-prof">
-  <div class="aviso-modo" id="aviso-modo" hidden>
+<body>
+  <div class="aviso-modo nao-imprimir" id="aviso-modo" hidden>
     Modo de teste: a senha fica visível no código e os dados ficam só neste navegador. Ative o Firebase antes de publicar (veja o README).
   </div>
 
-  <header class="topo">
+  <header class="topo nao-imprimir">
     <div class="contem topo__linha">
-      <a class="topo__marca" href="index.html" aria-label="INEXXA, voltar ao site">
+      <a class="topo__marca" href="index.html" aria-label="INEXXA, voltar para o site">
         <img src="img/logo-claro.svg" alt="INEXXA, Ensino de Educação Profissional" width="228" height="38">
       </a>
-      <nav class="topo__menu" aria-label="Principal">
+      <nav class="topo__menu" aria-label="Professor">
         <a href="index.html">Voltar ao site dos alunos</a>
-        <button class="botao botao--contorno botao--pequeno" type="button" id="btn-sair" hidden>Sair</button>
+        <a href="arena.html">Arena &amp; Ranking</a>
+        <button class="topo__sair" type="button" id="btn-sair" hidden>Sair</button>
       </nav>
     </div>
   </header>
 
-  <main class="contem prof">
+  <main>
+    <!-- ================= LOGIN ================= -->
+    <section class="login-wrap nao-imprimir" id="tela-login" hidden>
+      <form class="login" id="form-login" novalidate>
+        <h1>Área do professor</h1>
+        <p>Veja a chamada de cada sexta, os telefones dos alunos e os motivos de cancelamento.</p>
 
-    <!-- ===== ENTRAR ===== -->
-    <section class="prof__entrar" id="tela-login" aria-labelledby="t-login">
-      <h1 id="t-login">Área do professor</h1>
-      <p class="prof__lead">Veja a chamada de cada sexta, os telefones dos alunos e os motivos de cancelamento.</p>
-      <form class="cartao-form" id="form-login" novalidate>
-        <div class="campo" id="campo-email" hidden>
+        <div class="campo" id="campo-email">
           <label for="login-email">E-mail</label>
-          <input id="login-email" type="email" autocomplete="username" placeholder="professor@escola.com">
+          <input id="login-email" type="email" autocomplete="username" placeholder="professor@inexxa.com">
         </div>
         <div class="campo">
           <label for="login-senha">Senha</label>
           <input id="login-senha" type="password" autocomplete="current-password" required>
         </div>
+
         <div class="aviso aviso--erro" id="aviso-login" role="alert" hidden></div>
-        <button class="botao botao--principal botao--cheio" type="submit" id="btn-entrar">Entrar</button>
+        <button class="botao botao--principal botao--grande botao--cheio" type="submit" id="btn-entrar">Entrar</button>
       </form>
     </section>
 
-    <!-- ===== PAINEL ===== -->
-    <section id="tela-painel" hidden>
-      <header class="prof__cab">
-        <h1>Chamada</h1>
-        <div class="filtros">
-          <div class="campo">
-            <label for="filtro-data">Sexta-feira</label>
-            <select id="filtro-data"></select>
+    <!-- ================= PAINEL ================= -->
+    <section class="painel nao-imprimir" id="tela-painel" hidden>
+      <div class="contem">
+        <div class="painel__topo">
+          <h1>Chamada</h1>
+          <div class="filtros">
+            <div class="campo">
+              <label for="filtro-data">Sexta-feira</label>
+              <select id="filtro-data"></select>
+            </div>
+            <div class="campo">
+              <label for="filtro-turno">Horário</label>
+              <select id="filtro-turno"></select>
+            </div>
           </div>
-          <div class="campo">
-            <label for="filtro-turno">Horário</label>
-            <select id="filtro-turno"></select>
+        </div>
+
+        <ul class="resumo" aria-label="Resumo do horário">
+          <li><strong id="res-confirmados">0</strong><span>confirmados</span></li>
+          <li><strong id="res-presentes">0</strong><span>presentes</span></li>
+          <li><strong id="res-livres">0</strong><span>vagas livres</span></li>
+          <li><strong id="res-cancelados">0</strong><span>cancelamentos</span></li>
+        </ul>
+
+        <div class="barra-acoes">
+          <div class="abas" role="tablist">
+            <button class="aba is-ativa" type="button" role="tab" id="aba-chamada" aria-selected="true">Chamada</button>
+            <button class="aba" type="button" role="tab" id="aba-cancelamentos" aria-selected="false">Cancelamentos</button>
+            <button class="aba" type="button" role="tab" id="aba-feedbacks" aria-selected="false">Feedbacks (<span id="contagem-feedbacks">0</span>)</button>
+            <button class="aba" type="button" role="tab" id="aba-ranking" aria-selected="false">Ranking Arena</button>
+          </div>
+          <div class="exportar">
+            <button class="botao botao--contorno botao--pequeno" type="button" id="btn-todos-presentes">Marcar todos presentes</button>
+            <button class="botao botao--contorno botao--pequeno" type="button" id="btn-csv">Baixar planilha (CSV)</button>
+            <button class="botao botao--contorno botao--pequeno" type="button" id="btn-zap">Copiar lista</button>
+            <button class="botao botao--principal botao--pequeno" type="button" id="btn-imprimir">Imprimir</button>
           </div>
         </div>
-      </header>
 
-      <ul class="resumo">
-        <li><strong id="res-confirmados">0</strong><span>confirmados</span></li>
-        <li><strong id="res-presentes">0</strong><span>presentes</span></li>
-        <li><strong id="res-livres">0</strong><span>vagas livres</span></li>
-        <li><strong id="res-cancelados">0</strong><span>cancelamentos</span></li>
-      </ul>
-
-      <div class="barra-ferramentas">
-        <div class="abas" role="tablist" aria-label="Seções">
-          <button type="button" role="tab" class="aba is-ativa" id="aba-chamada" aria-selected="true" aria-controls="painel-chamada">Chamada</button>
-          <button type="button" role="tab" class="aba" id="aba-cancelamentos" aria-selected="false" aria-controls="painel-cancelamentos">Cancelamentos</button>
-          <button type="button" role="tab" class="aba" id="aba-feedbacks" aria-selected="false" aria-controls="painel-feedbacks">Feedbacks (<span id="contagem-feedbacks">0</span>)</button>
+        <div id="painel-chamada">
+          <div class="tabela-wrap">
+            <table class="tabela">
+              <caption class="visualmente-oculto">Alunos confirmados no horário escolhido</caption>
+              <thead>
+                <tr>
+                  <th>Presente</th>
+                  <th>Vaga</th>
+                  <th>Aluno</th>
+                  <th>Turma</th>
+                  <th>CTR</th>
+                  <th>Experiência</th>
+                  <th>WhatsApp</th>
+                  <th>Código</th>
+                  <th class="nao-imprimir">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="corpo-chamada"></tbody>
+            </table>
+          </div>
         </div>
-        <div class="acoes">
-          <button class="botao botao--contorno botao--pequeno" type="button" id="btn-csv">Baixar planilha (CSV)</button>
-          <button class="botao botao--contorno botao--pequeno" type="button" id="btn-zap">Copiar lista</button>
-          <button class="botao botao--contorno botao--pequeno" type="button" id="btn-imprimir">Imprimir</button>
+
+        <div id="painel-cancelamentos" hidden>
+          <div class="tabela-wrap">
+            <table class="tabela">
+              <caption class="visualmente-oculto">Cancelamentos no horário escolhido</caption>
+              <thead>
+                <tr>
+                  <th>Aluno</th>
+                  <th>Turma</th>
+                  <th>CTR</th>
+                  <th>WhatsApp</th>
+                  <th>Motivo</th>
+                  <th>Quando</th>
+                </tr>
+              </thead>
+              <tbody id="corpo-cancelamentos"></tbody>
+            </table>
+          </div>
         </div>
-      </div>
 
-      <div class="tabela-rolagem" id="painel-chamada" role="tabpanel" aria-labelledby="aba-chamada">
-        <table class="tabela">
-          <caption class="visualmente-oculto">Alunos confirmados no horário escolhido</caption>
-          <thead>
-            <tr>
-              <th scope="col">Presente</th>
-              <th scope="col">Vaga</th>
-              <th scope="col">Aluno</th>
-              <th scope="col">Turma</th>
-              <th scope="col">CTR</th>
-              <th scope="col">Experiência</th>
-              <th scope="col">WhatsApp</th>
-              <th scope="col">Código</th>
-              <th scope="col" class="nao-imprimir"><span class="visualmente-oculto">Ações</span></th>
-            </tr>
-          </thead>
-          <tbody id="corpo-chamada"></tbody>
-        </table>
-      </div>
+        <div id="painel-feedbacks" hidden>
+          <div class="tabela-wrap">
+            <table class="tabela">
+              <caption class="visualmente-oculto">Sugestões e feedbacks enviados pelos alunos</caption>
+              <thead>
+                <tr>
+                  <th>Assunto</th>
+                  <th>Mensagem</th>
+                  <th>Aluno</th>
+                  <th>Turma</th>
+                  <th>Data</th>
+                  <th class="nao-imprimir">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="corpo-feedbacks"></tbody>
+            </table>
+          </div>
+        </div>
 
-      <div class="tabela-rolagem" id="painel-cancelamentos" role="tabpanel" aria-labelledby="aba-cancelamentos" hidden>
-        <table class="tabela">
-          <caption class="visualmente-oculto">Cancelamentos no horário escolhido</caption>
-          <thead>
-            <tr>
-              <th scope="col">Aluno</th>
-              <th scope="col">Turma</th>
-              <th scope="col">CTR</th>
-              <th scope="col">WhatsApp</th>
-              <th scope="col">Motivo</th>
-              <th scope="col">Quando</th>
-            </tr>
-          </thead>
-          <tbody id="corpo-cancelamentos"></tbody>
-        </table>
-      </div>
-
-      <div class="tabela-rolagem" id="painel-feedbacks" role="tabpanel" aria-labelledby="aba-feedbacks" hidden>
-        <table class="tabela">
-          <caption class="visualmente-oculto">Sugestões e feedbacks enviados pelos alunos</caption>
-          <thead>
-            <tr>
-              <th scope="col">Assunto</th>
-              <th scope="col">Mensagem</th>
-              <th scope="col">Aluno</th>
-              <th scope="col">Turma</th>
-              <th scope="col">Data</th>
-              <th scope="col" class="nao-imprimir"><span class="visualmente-oculto">Ações</span></th>
-            </tr>
-          </thead>
-          <tbody id="corpo-feedbacks"></tbody>
-        </table>
+        <div id="painel-ranking" hidden>
+          <div class="tabela-wrap">
+            <table class="tabela">
+              <caption class="visualmente-oculto">Ranking mensal da Arena Técnica</caption>
+              <thead>
+                <tr>
+                  <th>Posição</th>
+                  <th>Aluno</th>
+                  <th>Turma</th>
+                  <th>Patente</th>
+                  <th>XP</th>
+                  <th class="nao-imprimir">Moderação</th>
+                </tr>
+              </thead>
+              <tbody id="corpo-ranking"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
+
+    <!-- ================= FOLHA DE ASSINATURAS (só na impressão) ================= -->
+    <section class="folha" id="folha" aria-label="Folha de assinaturas"></section>
   </main>
 
-  <!-- Folha de assinaturas: só aparece ao imprimir (preenchida por js/professor.js) -->
-  <section class="folha" id="folha" aria-hidden="true"></section>
-
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="toast nao-imprimir" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="js/config.js"></script>
   <script src="js/datas.js"></script>
