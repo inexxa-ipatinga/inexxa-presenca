@@ -1,8 +1,8 @@
 /* ==========================================================
-   DADOS: presenças, cancelamentos e área do professor
+   DADOS: presenças, cancelamentos, feedbacks e área do professor
    Dois modos com a mesma interface (window.Dados):
-   - local:    guarda no navegador (localStorage). Serve para testar.
-   - firebase: guarda no Firestore. Todos os alunos veem a mesma lista.
+- local:    guarda no navegador (localStorage). Serve para testar.
+- firebase: guarda no Firestore. Todos os alunos veem a mesma lista.
    ========================================================== */
 (function () {
   "use strict";
@@ -96,7 +96,6 @@
     remover: function (id) {
       gravarLS(CHAVE_MINHAS, lerLS(CHAVE_MINHAS, []).filter(function (m) { return m.id !== id; }));
     },
-    // Tira as que o professor removeu ou que já passaram.
     sincronizar: function (idsExistentes) {
       var hoje = window.Datas.hojeISO();
       gravarLS(CHAVE_MINHAS, lerLS(CHAVE_MINHAS, []).filter(function (m) {
@@ -116,13 +115,14 @@
      ========================================================== */
   var CHAVE_RES = "inexxa.v5.reservas";
   var CHAVE_CANC = "inexxa.v5.cancelamentos";
+  var CHAVE_FEED = "inexxa.v5.feedbacks";
   var CHAVE_PROF = "inexxa.v5.prof";
   var ouvintesLocais = [];
 
   function avisarLocais() { ouvintesLocais.forEach(function (f) { f(); }); }
 
   window.addEventListener("storage", function (ev) {
-    if (ev.key === CHAVE_RES || ev.key === CHAVE_CANC) avisarLocais();
+    if (ev.key === CHAVE_RES || ev.key === CHAVE_CANC || ev.key === CHAVE_FEED) avisarLocais();
   });
 
   function publico(r) {
@@ -200,6 +200,28 @@
       });
     },
 
+    enviarFeedback: function (dados) {
+      return new Promise(function (ok, falha) {
+        try {
+          var tipo = limparTexto(dados.tipo);
+          var msg = limparTexto(dados.mensagem);
+          if (msg.length < 5) throw erro("Escreva uma mensagem com pelo menos 5 letras.");
+          var lista = lerLS(CHAVE_FEED, []);
+          lista.push({
+            id: "fb" + Date.now(),
+            tipo: tipo || "Sugestão",
+            mensagem: msg.slice(0, 500),
+            nome: limparTexto(dados.nome).slice(0, 70),
+            turma: limparTexto(dados.turma).toUpperCase().slice(0, 30),
+            criadoEm: new Date().toISOString()
+          });
+          gravarLS(CHAVE_FEED, lista);
+          avisarLocais();
+          ok();
+        } catch (e) { falha(e); }
+      });
+    },
+
     /* ----- professor ----- */
     prof: {
       logado: function () {
@@ -217,7 +239,13 @@
         return Promise.resolve();
       },
       observar: function (cb) {
-        var f = function () { cb({ reservas: lerLS(CHAVE_RES, []), cancelamentos: lerLS(CHAVE_CANC, []) }); };
+        var f = function () {
+          cb({
+            reservas: lerLS(CHAVE_RES, []),
+            cancelamentos: lerLS(CHAVE_CANC, []),
+            feedbacks: lerLS(CHAVE_FEED, [])
+          });
+        };
         ouvintesLocais.push(f);
         f();
         return function () { ouvintesLocais = ouvintesLocais.filter(function (x) { return x !== f; }); };
@@ -233,21 +261,20 @@
         gravarLS(CHAVE_RES, lerLS(CHAVE_RES, []).filter(function (r) { return r.id !== reg.id; }));
         avisarLocais();
         return Promise.resolve();
+      },
+      removerFeedback: function (id) {
+        gravarLS(CHAVE_FEED, lerLS(CHAVE_FEED, []).filter(function (f) { return f.id !== id; }));
+        avisarLocais();
+        return Promise.resolve();
       }
     }
   };
 
   /* ==========================================================
      MODO FIREBASE (Firestore + login anônimo para alunos)
-     Coleções:
-       presencas/{data_turno_vaga}  público: nome, turma, nível (sem telefone)
-       contatos/{data_turno_vaga}   privado: WhatsApp (só o professor lê)
-       cancelamentos/{auto}         privado: motivos (só o professor lê)
-     O ID "2026-11-27_manha_07" é a vaga 7 da manhã. Como cada ID só pode
-     ser criado uma vez, o próprio banco impede passar do limite de vagas.
      ========================================================== */
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var fb = null; // { auth, db, ts }
+  var fb = null;
   var ultimaLista = [];
 
   function carregarScript(src) {
@@ -276,7 +303,6 @@
           db: window.firebase.firestore(),
           ts: window.firebase.firestore.FieldValue.serverTimestamp
         };
-        // Espera o Firebase dizer quem está logado antes de decidir.
         return new Promise(function (ok) {
           var parar = fb.auth.onAuthStateChanged(function (u) { parar(); ok(u); });
         });
@@ -361,7 +387,6 @@
             ctr: d.ctr, nivel: d.nivel, whatsapp: d.whatsapp, codigo: codigo, presente: false
           };
         }).catch(function (e) {
-          // Vaga ocupada por outro aluno no mesmo instante: tenta a próxima.
           if (e && e.code === "permission-denied") return tentar(slot + 1);
           throw e;
         });
@@ -384,6 +409,19 @@
       return batch.commit().catch(function (e) { throw traduzirErroFirebase(e); });
     },
 
+    enviarFeedback: function (dados) {
+      var tipo = limparTexto(dados.tipo) || "Sugestão";
+      var msg = limparTexto(dados.mensagem);
+      if (msg.length < 5) return Promise.reject(erro("Escreva uma mensagem com pelo menos 5 letras."));
+      return fb.db.collection("feedbacks").add({
+        tipo: tipo.slice(0, 60),
+        mensagem: msg.slice(0, 500),
+        nome: limparTexto(dados.nome).slice(0, 70),
+        turma: limparTexto(dados.turma).toUpperCase().slice(0, 30),
+        criadoEm: fb.ts()
+      }).catch(function (e) { throw traduzirErroFirebase(e); });
+    },
+
     prof: {
       logado: function () {
         var u = fb && fb.auth.currentUser;
@@ -397,14 +435,15 @@
       sair: function () { return fb.auth.signOut(); },
       observar: function (cb) {
         var hoje = window.Datas.hojeISO();
-        var pres = [], cont = {}, canc = [];
+        var pres = [], cont = {}, canc = [], feeds = [];
         function emitir() {
           cb({
             reservas: pres.map(function (r) {
               var c = cont[r.id] || {};
               return Object.assign({}, r, { whatsapp: c.whatsapp || "", ctr: c.ctr || "" });
             }),
-            cancelamentos: canc
+            cancelamentos: canc,
+            feedbacks: feeds
           });
         }
         var db = fb.db;
@@ -418,7 +457,11 @@
           canc = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
           emitir();
         }, console.error);
-        return function () { u1(); u2(); u3(); };
+        var u4 = db.collection("feedbacks").onSnapshot(function (s) {
+          feeds = s.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+          emitir();
+        }, console.error);
+        return function () { u1(); u2(); u3(); u4(); };
       },
       marcarPresenca: function (id, valor) {
         return fb.db.collection("presencas").doc(id).update({ presente: !!valor })
@@ -429,6 +472,10 @@
         batch.delete(fb.db.collection("presencas").doc(reg.id));
         batch.delete(fb.db.collection("contatos").doc(reg.id));
         return batch.commit().catch(function (e) { throw traduzirErroFirebase(e); });
+      },
+      removerFeedback: function (id) {
+        return fb.db.collection("feedbacks").doc(id).delete()
+          .catch(function (e) { throw traduzirErroFirebase(e); });
       }
     }
   };
