@@ -10,7 +10,7 @@
 
   var NIVEL_CURTO = { iniciante: "Iniciante", basico: "Básico", intermediario: "Intermediário" };
 
-  var estado = { reservas: [], cancelamentos: [], feedbacks: [], data: null, turno: null, parar: null };
+  var estado = { reservas: [], cancelamentos: [], feedbacks: [], ranking: [], data: null, turno: null, parar: null, pararRank: null };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, classe, texto) {
@@ -30,6 +30,17 @@
   }
 
   function aviso(caixa, msg) { caixa.textContent = msg; caixa.hidden = !msg; }
+
+  /* ---------- controle de lembretes enviados no WhatsApp ---------- */
+  var CHAVE_LEMBRETES = "inexxa.prof.lembretes";
+  function lerLembretes() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_LEMBRETES)) || {}; } catch (e) { return {}; }
+  }
+  function marcarLembreteEnviado(idReserva) {
+    var l = lerLembretes();
+    l[idReserva] = true;
+    try { localStorage.setItem(CHAVE_LEMBRETES, JSON.stringify(l)); } catch (e) { /* ignora */ }
+  }
 
   /* ---------- filtros ---------- */
   function datasDisponiveis() {
@@ -122,6 +133,7 @@
   function render() {
     var lista = confirmados();
     var canc = cancelados();
+    var lembretes = lerLembretes();
 
     $("res-confirmados").textContent = lista.length;
     $("res-presentes").textContent = lista.filter(function (r) { return r.presente; }).length;
@@ -162,11 +174,16 @@
 
       var tdZ = el("td");
       if (r.whatsapp) {
-        var a = el("a", null, "💬 " + formatarZap(r.whatsapp));
+        var jaEnviado = !!lembretes[r.id];
+        var a = el("a", null, (jaEnviado ? "✅ " : "💬 ") + formatarZap(r.whatsapp));
         a.href = linkLembreteZap(r);
-        a.title = "Enviar lembrete no WhatsApp com mensagem pronta";
+        a.title = jaEnviado ? "Lembrete já clicado (clique para enviar novamente)" : "Enviar lembrete no WhatsApp com mensagem pronta";
         a.target = "_blank";
         a.rel = "noopener noreferrer";
+        a.addEventListener("click", function () {
+          marcarLembreteEnviado(r.id);
+          a.textContent = "✅ " + formatarZap(r.whatsapp);
+        });
         tdZ.appendChild(a);
       } else tdZ.textContent = "—";
       tr.appendChild(tdZ);
@@ -253,6 +270,43 @@
         cf.appendChild(tr);
       });
     }
+
+    var cr = $("corpo-ranking");
+    if (cr) {
+      cr.innerHTML = "";
+      var rankOrdenado = estado.ranking.slice().sort(function (a, b) { return (b.xp || 0) - (a.xp || 0); });
+      if (!rankOrdenado.length) {
+        var tr4 = el("tr");
+        var td4 = el("td", "vazio", "Nenhum aluno pontuou na Arena este mês ainda.");
+        td4.colSpan = 6;
+        tr4.appendChild(td4);
+        cr.appendChild(tr4);
+      }
+      rankOrdenado.forEach(function (rk, idx) {
+        var tr = el("tr");
+        tr.appendChild(el("td", null, "#" + (idx + 1)));
+        tr.appendChild(el("td", "nome", rk.nome));
+        tr.appendChild(el("td", null, rk.turma || "—"));
+        tr.appendChild(el("td", null, rk.patente || "—"));
+        tr.appendChild(el("td", null, (rk.xp || 0) + " XP"));
+
+        var tdMod = el("td", "nao-imprimir");
+        var btnRemRk = el("button", "botao botao--perigo-contorno botao--pequeno", "Remover");
+        btnRemRk.type = "button";
+        btnRemRk.addEventListener("click", function () {
+          if (!window.confirm("Remover " + rk.nome + " do Ranking da Arena?")) return;
+          if (window.firebase && window.firebase.apps && window.firebase.apps.length) {
+            window.firebase.firestore().collection("ranking").doc(rk.id).delete()
+              .then(function () { toast("Registro removido do ranking."); })
+              .catch(function (e) { toast(e.message); });
+          }
+        });
+        tdMod.appendChild(btnRemRk);
+        tr.appendChild(tdMod);
+
+        cr.appendChild(tr);
+      });
+    }
   }
 
   /* ---------- folha de assinaturas (impressão) ---------- */
@@ -321,7 +375,16 @@
     folha.appendChild(rodape);
   }
 
-  /* ---------- exportar ---------- */
+  /* ---------- exportar e ações em lote ---------- */
+  function marcarTodosPresentes() {
+    var lista = confirmados().filter(function (r) { return !r.presente; });
+    if (!lista.length) return toast("Todos os alunos já estão marcados como presentes.");
+    if (!window.confirm("Marcar todos os " + lista.length + " alunos restantes como presentes?")) return;
+    Promise.all(lista.map(function (r) { return Dados.prof.marcarPresenca(r.id, true); }))
+      .then(function () { toast("Todos marcados como presentes!"); })
+      .catch(function (e) { toast(e.message || "Erro ao marcar presenças."); });
+  }
+
   function celulaCSV(v) {
     var s = String(v === undefined || v === null ? "" : v);
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
@@ -373,6 +436,7 @@
     var cham = qual === "chamada";
     var canc = qual === "cancelamentos";
     var feed = qual === "feedbacks";
+    var rank = qual === "ranking";
 
     $("aba-chamada").classList.toggle("is-ativa", cham);
     $("aba-chamada").setAttribute("aria-selected", String(cham));
@@ -380,10 +444,13 @@
     $("aba-cancelamentos").setAttribute("aria-selected", String(canc));
     $("aba-feedbacks").classList.toggle("is-ativa", feed);
     $("aba-feedbacks").setAttribute("aria-selected", String(feed));
+    $("aba-ranking").classList.toggle("is-ativa", rank);
+    $("aba-ranking").setAttribute("aria-selected", String(rank));
 
     $("painel-chamada").hidden = !cham;
     $("painel-cancelamentos").hidden = !canc;
     $("painel-feedbacks").hidden = !feed;
+    $("painel-ranking").hidden = !rank;
   }
 
   /* ---------- login / painel ---------- */
@@ -399,10 +466,26 @@
       montarFiltros();
       render();
     });
+
+    if (estado.pararRank) estado.pararRank();
+    if (usaFirebase && window.firebase && window.firebase.apps && window.firebase.apps.length) {
+      var d = new Date();
+      var mes = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      estado.pararRank = window.firebase.firestore().collection("ranking").where("mes", "==", mes)
+        .onSnapshot(function (snap) {
+          estado.ranking = snap.docs.map(function (doc) {
+            var obj = doc.data();
+            obj.id = doc.id;
+            return obj;
+          });
+          render();
+        }, console.error);
+    }
   }
 
   function mostrarLogin() {
     if (estado.parar) { estado.parar(); estado.parar = null; }
+    if (estado.pararRank) { estado.pararRank(); estado.pararRank = null; }
     $("tela-painel").hidden = true;
     $("tela-login").hidden = false;
     $("btn-sair").hidden = true;
@@ -418,6 +501,8 @@
     $("aba-chamada").addEventListener("click", function () { trocarAba("chamada"); });
     $("aba-cancelamentos").addEventListener("click", function () { trocarAba("cancelamentos"); });
     $("aba-feedbacks").addEventListener("click", function () { trocarAba("feedbacks"); });
+    $("aba-ranking").addEventListener("click", function () { trocarAba("ranking"); });
+    $("btn-todos-presentes").addEventListener("click", marcarTodosPresentes);
     $("btn-csv").addEventListener("click", baixarCSV);
     $("btn-zap").addEventListener("click", copiarLista);
     $("btn-imprimir").addEventListener("click", function () { montarFolha(); window.print(); });
