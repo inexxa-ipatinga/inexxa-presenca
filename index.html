@@ -26,7 +26,7 @@
         <a href="#presenca">Confirmar presença</a>
         <a href="#minhas">Minhas presenças</a>
         <a href="#aprender">O que vamos ver</a>
-        <a href="#teste">Teste rápido</a>
+        <a href="arena.html" style="color:var(--amarelo,#f5c518);font-weight:700;">⚔️ Arena &amp; Ranking</a>
         <a class="topo__prof" href="professor.html">Área do professor</a>
       </nav>
     </div>
@@ -61,7 +61,10 @@
             </div>
           </dl>
 
-          <a class="botao botao--principal botao--grande" href="#presenca">Confirmar minha presença</a>
+          <div style="display:flex;gap:.75rem;flex-wrap:wrap;">
+            <a class="botao botao--principal botao--grande" href="#presenca">Confirmar minha presença</a>
+            <a class="botao botao--contorno botao--grande" href="arena.html">⚔️ Entrar na Arena PvP</a>
+          </div>
         </div>
 
         <figure class="abertura__figura moldura">
@@ -166,7 +169,7 @@
       </div>
     </section>
 
-    <!-- ================= MINHAS PRESENÇAS ================= -->
+    <!-- ================= MINHAS PRESENÇAS & CONQUISTAS ================= -->
     <section class="secao secao--faixa" id="minhas" aria-labelledby="t-minhas">
       <div class="contem">
         <header class="secao__cab">
@@ -174,6 +177,21 @@
           <p>As confirmações feitas neste aparelho. Não vai poder ir? Cancele para liberar a vaga para um colega.</p>
         </header>
         <div class="minhas" id="minhas-lista"></div>
+
+        <!-- Mural de Conquistas do Técnico -->
+        <div id="mural-conquistas" style="margin-top:2.5rem;padding:1.5rem;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:1rem;">
+            <div>
+              <h3 style="margin:0;font-size:1.15rem;">🏆 Passaporte do Técnico (Suas Conquistas)</h3>
+              <p style="margin:.25rem 0 0;opacity:.8;font-size:.9rem;">Explore o site, faça o quiz e confirme sua bancada para desbloquear todas as medalhas.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
+              <span id="conquistas-placar" style="background:rgba(245,197,24,.15);color:var(--amarelo,#f5c518);padding:.35rem .85rem;border-radius:999px;font-weight:700;font-size:.9rem;">0 / 4 desbloqueadas</span>
+              <a href="arena.html" class="botao botao--contorno botao--pequeno">Ir para Arena &amp; Ranking &rarr;</a>
+            </div>
+          </div>
+          <div id="conquistas-grade" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem;"></div>
+        </div>
       </div>
     </section>
 
