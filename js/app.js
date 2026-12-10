@@ -307,7 +307,6 @@
       e.target.value = mascaraZap(e.target.value);
     });
 
-    // Crachá que se monta enquanto o aluno digita.
     function atualizarCracha() {
       var nome = $("campo-nome").value.trim();
       var n = $("cracha-nome");
@@ -487,10 +486,50 @@
         cancelando = null;
         renderTudo();
       }).catch(function (e) {
-        // Se a presença já tinha sido removida, limpamos o cartão.
         if (e.codigo === "inexistente") { Dados.minhas.remover(cancelando.id); renderTudo(); }
         mostrarAviso($("aviso-cancelar"), e.message || "Não foi possível cancelar.");
       }).then(function () { botao.disabled = false; });
+    });
+  }
+
+  /* ---------- feedback dos alunos ---------- */
+  function iniciarFeedback() {
+    var btnAbrir = $("btn-abrir-feedback");
+    var dlg = $("dlg-feedback");
+    if (!btnAbrir || !dlg) return;
+
+    btnAbrir.addEventListener("click", function () {
+      var p = Dados.perfil.ler();
+      $("fb-mensagem").value = "";
+      $("fb-nome").value = p.nome || "";
+      $("fb-turma").value = p.turma || "";
+      mostrarAviso($("aviso-feedback"), "");
+      dlg.showModal();
+    });
+
+    $("fb-voltar").addEventListener("click", function () { dlg.close(); });
+    fecharAoClicarFora(dlg);
+
+    $("form-feedback").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (!estado.pronto) return;
+      mostrarAviso($("aviso-feedback"), "");
+      var botao = $("fb-enviar");
+      botao.disabled = true;
+
+      Dados.enviarFeedback({
+        tipo: $("fb-tipo").value,
+        mensagem: $("fb-mensagem").value,
+        nome: $("fb-nome").value,
+        turma: $("fb-turma").value
+      }).then(function () {
+        dlg.close();
+        toast("Obrigado! Sua sugestão foi enviada ao professor.");
+      }).catch(function (e) {
+        mostrarAviso($("aviso-feedback"), e.message || "Não foi possível enviar o feedback.");
+      }).then(function () {
+        botao.disabled = false;
+      });
     });
   }
 
@@ -558,6 +597,7 @@
     iniciarFormulario();
     iniciarComprovante();
     iniciarCancelamento();
+    iniciarFeedback();
     renderTudo();
 
     Dados.iniciar().then(function () {
@@ -576,7 +616,6 @@
     atualizarContagem();
     setInterval(atualizarContagem, 1000);
 
-    // Horários terminam com o tempo: reavalia a cada minuto.
     setInterval(function () {
       estado.sextas = D.proximasSextas();
       escolherPadroes();
