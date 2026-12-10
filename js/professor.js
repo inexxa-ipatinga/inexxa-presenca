@@ -10,7 +10,7 @@
 
   var NIVEL_CURTO = { iniciante: "Iniciante", basico: "Básico", intermediario: "Intermediário" };
 
-  var estado = { reservas: [], cancelamentos: [], data: null, turno: null, parar: null };
+  var estado = { reservas: [], cancelamentos: [], feedbacks: [], data: null, turno: null, parar: null };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, classe, texto) {
@@ -201,6 +201,48 @@
       tr.appendChild(el("td", null, formatarQuando(c.criadoEm)));
       cc.appendChild(tr);
     });
+
+    var feeds = estado.feedbacks.slice().sort(function (a, b) {
+      var da = paraData(a.criadoEm), db = paraData(b.criadoEm);
+      return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+    });
+    if ($("contagem-feedbacks")) $("contagem-feedbacks").textContent = feeds.length;
+
+    var cf = $("corpo-feedbacks");
+    if (cf) {
+      cf.innerHTML = "";
+      if (!feeds.length) {
+        var tr3 = el("tr");
+        var td3 = el("td", "vazio", "Nenhum feedback ou sugestão enviado ainda.");
+        td3.colSpan = 6;
+        tr3.appendChild(td3);
+        cf.appendChild(tr3);
+      }
+      feeds.forEach(function (f) {
+        var tr = el("tr");
+        var tdTipo = el("td");
+        tdTipo.appendChild(el("span", "motivo-cat", f.tipo || "Sugestão"));
+        tr.appendChild(tdTipo);
+
+        tr.appendChild(el("td", null, f.mensagem));
+        tr.appendChild(el("td", "nome", f.nome || "Anônimo"));
+        tr.appendChild(el("td", null, f.turma || "—"));
+        tr.appendChild(el("td", null, formatarQuando(f.criadoEm)));
+
+        var tdAcao = el("td", "nao-imprimir");
+        var btnDel = el("button", "botao botao--perigo-contorno botao--pequeno", "Excluir");
+        btnDel.type = "button";
+        btnDel.addEventListener("click", function () {
+          if (!window.confirm("Excluir este feedback?")) return;
+          Dados.prof.removerFeedback(f.id).then(function () { toast("Feedback excluído."); })
+            .catch(function (e) { toast(e.message); });
+        });
+        tdAcao.appendChild(btnDel);
+        tr.appendChild(tdAcao);
+
+        cf.appendChild(tr);
+      });
+    }
   }
 
   /* ---------- folha de assinaturas (impressão) ---------- */
@@ -244,7 +286,6 @@
     tabela.appendChild(cabTab);
 
     var corpo = el("tbody");
-    // Linhas em branco até completar as vagas, para quem aparecer sem confirmar.
     var total = Math.max(C.vagasPorTurno, lista.length);
     for (var i = 0; i < total; i++) {
       var r = lista[i];
@@ -273,7 +314,6 @@
   /* ---------- exportar ---------- */
   function celulaCSV(v) {
     var s = String(v === undefined || v === null ? "" : v);
-    // Evita que o Excel execute fórmulas digitadas por alunos (=, +, -, @).
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
     return '"' + s.replace(/"/g, '""') + '"';
   }
@@ -292,7 +332,7 @@
       linhas.push(["Cancelado", "", c.nome, c.turma, c.ctr || "", "", formatarZap(c.whatsapp), c.codigo,
         D.formatarBR(c.data), D.faixa(t), "", c.motivo + ": " + c.justificativa]);
     });
-    var csv = "﻿" + linhas.map(function (l) { return l.map(celulaCSV).join(";"); }).join("\r\n");
+    var csv = "\uFEFF" + linhas.map(function (l) { return l.map(celulaCSV).join(";"); }).join("\r\n");
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     a.download = "chamada-inexxa-" + estado.data + "-" + estado.turno + ".csv";
@@ -321,12 +361,19 @@
   /* ---------- abas ---------- */
   function trocarAba(qual) {
     var cham = qual === "chamada";
+    var canc = qual === "cancelamentos";
+    var feed = qual === "feedbacks";
+
     $("aba-chamada").classList.toggle("is-ativa", cham);
     $("aba-chamada").setAttribute("aria-selected", String(cham));
-    $("aba-cancelamentos").classList.toggle("is-ativa", !cham);
-    $("aba-cancelamentos").setAttribute("aria-selected", String(!cham));
+    $("aba-cancelamentos").classList.toggle("is-ativa", canc);
+    $("aba-cancelamentos").setAttribute("aria-selected", String(canc));
+    $("aba-feedbacks").classList.toggle("is-ativa", feed);
+    $("aba-feedbacks").setAttribute("aria-selected", String(feed));
+
     $("painel-chamada").hidden = !cham;
-    $("painel-cancelamentos").hidden = cham;
+    $("painel-cancelamentos").hidden = !canc;
+    $("painel-feedbacks").hidden = !feed;
   }
 
   /* ---------- login / painel ---------- */
@@ -338,6 +385,7 @@
     estado.parar = Dados.prof.observar(function (dados) {
       estado.reservas = dados.reservas;
       estado.cancelamentos = dados.cancelamentos;
+      estado.feedbacks = dados.feedbacks || [];
       montarFiltros();
       render();
     });
@@ -359,10 +407,10 @@
     $("filtro-turno").addEventListener("change", function (e) { estado.turno = e.target.value; render(); });
     $("aba-chamada").addEventListener("click", function () { trocarAba("chamada"); });
     $("aba-cancelamentos").addEventListener("click", function () { trocarAba("cancelamentos"); });
+    $("aba-feedbacks").addEventListener("click", function () { trocarAba("feedbacks"); });
     $("btn-csv").addEventListener("click", baixarCSV);
     $("btn-zap").addEventListener("click", copiarLista);
     $("btn-imprimir").addEventListener("click", function () { montarFolha(); window.print(); });
-    // Também vale para Ctrl+P.
     window.addEventListener("beforeprint", montarFolha);
 
     $("btn-sair").addEventListener("click", function () {
