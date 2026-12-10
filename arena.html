@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arena &amp; Ranking | INEXXA – Manutenção e Montagem de Computadores</title>
+  <link rel="icon" type="image/svg+xml" href="img/logo-icon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/efeitos.css">
+  <style>
+    .arena-hero { padding: 2.5rem 0 1.5rem; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .perfil-card {
+      background: linear-gradient(135deg, rgba(245,197,24,.12), rgba(16,185,129,.08));
+      border: 1px solid rgba(245,197,24,.35); border-radius: 16px; padding: 1.5rem;
+      display: grid; grid-template-columns: 1fr auto; gap: 1.25rem; align-items: center; margin-top: 1.5rem;
+    }
+    @media (max-width: 720px) { .perfil-card { grid-template-columns: 1fr; } }
+    .patente-badge {
+      display: inline-flex; align-items: center; gap: .45rem; background: var(--amarelo, #f5c518);
+      color: #111; font-weight: 800; font-size: .85rem; padding: .35rem .85rem; border-radius: 999px;
+    }
+    .xp-barra { height: 10px; background: rgba(255,255,255,.1); border-radius: 999px; overflow: hidden; margin: .65rem 0 .35rem; }
+    .xp-barra > span { display: block; height: 100%; background: linear-gradient(90deg, #10b981, #f5c518); transition: width .35s ease; }
+    .arena-abas { display: flex; gap: .6rem; flex-wrap: wrap; margin: 1.75rem 0 1.25rem; }
+    .arena-aba {
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #fff;
+      padding: .65rem 1.2rem; border-radius: 10px; font-weight: 700; cursor: pointer;
+    }
+    .arena-aba.is-ativa { background: var(--amarelo, #f5c518); color: #111; border-color: var(--amarelo, #f5c518); }
+    .modulos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .modulo-card {
+      background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1);
+      border-radius: 14px; padding: 1.35rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;
+    }
+    .modulo-card.is-concluido { border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.06); }
+    .modulo-tag { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--amarelo, #f5c518); }
+    .quiz-box, .pvp-box {
+      background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 16px; padding: 1.75rem; max-width: 760px; margin: 0 auto;
+    }
+    .opcao-btn {
+      width: 100%; text-align: left; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.15);
+      color: #fff; padding: .95rem 1.1rem; border-radius: 10px; margin-bottom: .65rem; cursor: pointer; font-size: .98rem;
+      transition: all .15s;
+    }
+    .opcao-btn:hover:not(:disabled) { border-color: var(--amarelo, #f5c518); background: rgba(245,197,24,.1); }
+    .opcao-btn.is-certa { background: rgba(16,185,129,.22); border-color: #10b981; }
+    .opcao-btn.is-errada { background: rgba(239,68,68,.22); border-color: #ef4444; }
+    .pvp-placar {
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center;
+      background: rgba(0,0,0,.35); padding: 1rem; border-radius: 12px; margin-bottom: 1.25rem; text-align: center;
+    }
+    .pvp-timer {
+      font-size: 1.4rem; font-weight: 900; color: var(--amarelo, #f5c518);
+      background: rgba(245,197,24,.12); padding: .4rem .85rem; border-radius: 10px;
+    }
+    .rank-item {
+      display: grid; grid-template-columns: 44px 1fr auto; gap: 1rem; align-items: center;
+      padding: .95rem 1.1rem; border-radius: 12px; background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.08); margin-bottom: .65rem;
+    }
+    .rank-item.top1 { border-color: #f5c518; background: rgba(245,197,24,.1); }
+    .rank-item.top2 { border-color: #cbd5e1; background: rgba(203,213,225,.07); }
+    .rank-item.top3 { border-color: #d97706; background: rgba(217,119,6,.07); }
+    .patentes-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; margin-top: 1.25rem; }
+    .patente-item { padding: .85rem; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); }
+    .patente-item.is-atual { border-color: var(--amarelo, #f5c518); background: rgba(245,197,24,.1); }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <div class="contem topo__linha">
+      <a class="topo__marca" href="index.html" aria-label="INEXXA, voltar ao início">
+        <img src="img/logo-claro.svg" alt="INEXXA, Ensino de Educação Profissional" width="228" height="38">
+      </a>
+      <nav class="topo__menu" aria-label="Principal">
+        <a href="index.html#presenca">Confirmar presença</a>
+        <a href="index.html#minhas">Minhas presenças</a>
+        <a href="arena.html" style="color:var(--amarelo,#f5c518);font-weight:700;">⚔️ Arena &amp; Ranking</a>
+        <a class="topo__prof" href="professor.html">Área do professor</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="contem" style="padding-bottom:4rem;">
+    <section class="arena-hero">
+      <p class="abertura__escola">INEXXA &middot; Gamificação de Hardware</p>
+      <h1 style="margin:.35rem 0;">Arena Técnica &amp; Ranking Mensal</h1>
+      <p style="opacity:.85;max-width:65ch;">Complete os módulos de manutenção, duele 1v1 em tempo real contra seus colegas e suba de patente no ranking mensal da INEXXA.</p>
+
+      <!-- Card do Perfil do Jogador -->
+      <div class="perfil-card" id="card-perfil">
+        <div>
+          <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
+            <span class="patente-badge" id="perfil-patente">🔧 Aprendiz de Bancada</span>
+            <strong id="perfil-nome" style="font-size:1.15rem;">Jogador Anônimo</strong>
+            <span id="perfil-turma" style="opacity:.75;font-size:.9rem;"></span>
+          </div>
+          <div class="xp-barra"><span id="perfil-barra" style="width:0%"></span></div>
+          <p style="margin:0;font-size:.85rem;opacity:.85;" id="perfil-xp-texto">0 XP · Faltam 150 XP para Estagiário de Hardware</p>
+        </div>
+        <div>
+          <button type="button" class="botao botao--contorno botao--pequeno" id="btn-editar-jogador">Editar nome / turma</button>
+        </div>
+      </div>
+
+      <!-- Abas da Arena -->
+      <div class="arena-abas" role="tablist">
+        <button type="button" class="arena-aba is-ativa" data-tab="modulos">📚 Módulos de Treino (6)</button>
+        <button type="button" class="arena-aba" data-tab="pvp">⚔️ Duelo 1v1 (Batalha Ao Vivo)</button>
+        <button type="button" class="arena-aba" data-tab="ranking">🏆 Ranking do Mês</button>
+        <button type="button" class="arena-aba" data-tab="patentes">🎖️ Patentes (8)</button>
+      </div>
+    </section>
+
+    <!-- ===== ABA 1: MÓDULOS ===== -->
+    <section id="sec-modulos" style="margin-top:1.5rem;">
+      <div class="modulos-grid" id="lista-modulos"></div>
+      <div class="quiz-box" id="box-quiz" hidden style="margin-top:1.5rem;"></div>
+    </section>
+
+    <!-- ===== ABA 2: BATALHA PVP 1v1 ===== -->
+    <section id="sec-pvp" hidden style="margin-top:1.5rem;">
+      <div class="pvp-box" id="pvp-lobby">
+        <h2 style="margin-top:0;">⚔️ Batalha de Perguntas 1v1</h2>
+        <p style="opacity:.85;">Desafie um colega da turma! Os dois respondem às mesmas 7 perguntas ao vivo. Vitória vale <strong>+150 XP</strong> (derrota vale +40 XP).</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.25rem;margin-top:1.5rem;">
+          <div style="padding:1.25rem;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);">
+            <h3 style="margin-top:0;">Criar nova sala</h3>
+            <p style="font-size:.9rem;opacity:.8;">Gere um código de 5 letras e passe para seu oponente entrar.</p>
+            <button type="button" class="botao botao--principal botao--cheio" id="btn-criar-sala">Criar sala de duelo</button>
+          </div>
+          <div style="padding:1.25rem;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);">
+            <h3 style="margin-top:0;">Entrar em uma sala</h3>
+            <div class="campo" style="margin-bottom:.75rem;">
+              <input id="input-codigo-sala" type="text" maxlength="6" placeholder="Código (ex: A7K9P)" style="text-transform:uppercase;font-weight:700;letter-spacing:.1em;">
+            </div>
+            <button type="button" class="botao botao--contorno botao--cheio" id="btn-entrar-sala">Entrar na batalha</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pvp-box" id="pvp-arena" hidden></div>
+    </section>
+
+    <!-- ===== ABA 3: RANKING MENSAL ===== -->
+    <section id="sec-ranking" hidden style="margin-top:1.5rem;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
+        <div>
+          <h2 style="margin:0;">🏆 Ranking Mensal INEXXA</h2>
+          <p style="margin:.25rem 0 0;opacity:.8;" id="ranking-mes-label">Temporada atual</p>
+        </div>
+      </div>
+      <div id="lista-ranking"></div>
+    </section>
+
+    <!-- ===== ABA 4: PATENTES ===== -->
+    <section id="sec-patentes" hidden style="margin-top:1.5rem;">
+      <h2>🎖️ Hierarquia de Patentes</h2>
+      <p style="opacity:.85;">Acumule XP nos módulos e nas batalhas 1v1 para subir de patente no ranking da escola.</p>
+      <div class="patentes-lista" id="lista-patentes"></div>
+    </section>
+  </main>
+
+  <!-- Modal Identificação do Jogador -->
+  <dialog class="caixa" id="dlg-jogador">
+    <form class="caixa__corpo" id="form-jogador" method="dialog">
+      <h2>Seu perfil na Arena</h2>
+      <p class="caixa__nota">Informe seu nome e turma para aparecer no Ranking Mensal e nas Batalhas 1v1.</p>
+      <div class="campo">
+        <label for="jog-nome">Nome completo</label>
+        <input id="jog-nome" type="text" maxlength="70" required placeholder="Ex.: Lucas Gabriel">
+      </div>
+      <div class="campo">
+        <label for="jog-turma">Turma</label>
+        <input id="jog-turma" type="text" maxlength="30" required placeholder="Ex.: TQ3">
+      </div>
+      <div class="caixa__acoes">
+        <button type="button" class="botao botao--contorno" id="jog-cancelar">Fechar</button>
+        <button type="submit" class="botao botao--principal">Salvar perfil</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/datas.js"></script>
+  <script src="js/armazenamento.js"></script>
+  <script src="js/arena.js"></script>
+</body>
+</html>
