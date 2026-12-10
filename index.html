@@ -318,6 +318,52 @@
     </form>
   </dialog>
 
+  <!-- ================= BOTÃO E MODAL DE FEEDBACK ================= -->
+  <button type="button" id="btn-abrir-feedback"
+    style="position:fixed;right:1.25rem;bottom:1.25rem;z-index:40;background:var(--amarelo,#f5c518);color:#111;border:none;border-radius:999px;padding:.75rem 1.2rem;font-weight:700;font-size:.9rem;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer;display:inline-flex;align-items:center;gap:.45rem;">
+    <span aria-hidden="true">💡</span> Sugestões e Feedback
+  </button>
+
+  <dialog class="caixa" id="dlg-feedback" aria-labelledby="fb-titulo">
+    <form class="caixa__corpo" id="form-feedback" method="dialog" novalidate>
+      <p class="caixa__selo">Opinião dos alunos</p>
+      <h2 id="fb-titulo">Envie sua sugestão ou feedback</h2>
+      <p class="caixa__nota">O que você está achando do site ou das aulas? Tem alguma ideia para melhorar o sistema? Mande direto para o professor.</p>
+
+      <div class="campo">
+        <label for="fb-tipo">Assunto</label>
+        <select id="fb-tipo" required>
+          <option value="Sugestão de melhoria no site">Sugestão de melhoria no site</option>
+          <option value="Ideia de tema ou prática para aula">Ideia de tema ou prática para aula</option>
+          <option value="Elogio">Elogio</option>
+          <option value="Reportar um erro no site">Reportar um erro no site</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="fb-mensagem">Sua mensagem</label>
+        <textarea id="fb-mensagem" rows="4" maxlength="500" required placeholder="Escreva aqui sua ideia, sugestão ou opinião..."></textarea>
+      </div>
+
+      <div class="campo-duplo">
+        <div class="campo">
+          <label for="fb-nome">Seu nome (opcional)</label>
+          <input id="fb-nome" type="text" maxlength="70" placeholder="Ex.: Ana Beatriz">
+        </div>
+        <div class="campo">
+          <label for="fb-turma">Sua turma (opcional)</label>
+          <input id="fb-turma" type="text" maxlength="30" placeholder="Ex.: INFO-01">
+        </div>
+      </div>
+
+      <div class="aviso aviso--erro" id="aviso-feedback" role="alert" hidden></div>
+      <div class="caixa__acoes">
+        <button class="botao botao--contorno" type="button" id="fb-voltar">Cancelar</button>
+        <button class="botao botao--principal" type="submit" id="fb-enviar">Enviar feedback</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="js/config.js"></script>
