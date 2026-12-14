@@ -43,6 +43,24 @@
     tempoToast = setTimeout(function () { t.hidden = true; }, 3800);
   }
 
+  /* ---------- horário dinâmico por data (13:00-15:00 até 2026; 15:00-17:00 a partir de 2027-01-01) ---------- */
+  function faixaInicioFim(turno, dataISO) {
+    if (!turno) return { inicio: "00:00", fim: "00:00" };
+    if (turno.id === "tarde" && C && typeof C.horarioTardePorData === "function") {
+      return C.horarioTardePorData(dataISO);
+    }
+    return { inicio: turno.inicio, fim: turno.fim };
+  }
+
+  function textoFaixaTurno(turno, dataISO) {
+    if (!turno) return "";
+    if (turno.id === "tarde" && C && typeof C.horarioTardePorData === "function") {
+      var h = C.horarioTardePorData(dataISO);
+      return h.inicio + " \u2013 " + h.fim;
+    }
+    return D && typeof D.faixa === "function" ? D.faixa(turno) : (turno.inicio + " \u2013 " + turno.fim);
+  }
+
   /* ---------- conquistas do técnico ---------- */
   var CHAVE_CONQUISTAS = "inexxa.v5.conquistas";
   function lerConquistas() {
@@ -228,7 +246,7 @@
 
       rotulo.appendChild(radio);
       rotulo.appendChild(el("span", "turno__nome", t.nome));
-      rotulo.appendChild(el("span", "turno__hora", D.faixa(t)));
+      rotulo.appendChild(el("span", "turno__hora", textoFaixaTurno(t, estado.data)));
       rotulo.appendChild(barra);
       rotulo.appendChild(el("span", "turno__vagas", texto));
       box.appendChild(rotulo);
@@ -251,7 +269,7 @@
     }
 
     var turno = D.turnoPorId(estado.turno);
-    sub.textContent = D.formatarCurta(estado.data) + " · " + turno.nome.toLowerCase() + ", " + D.faixa(turno);
+    sub.textContent = D.formatarCurta(estado.data) + " · " + turno.nome.toLowerCase() + ", " + textoFaixaTurno(turno, estado.data);
 
     var todos = doTurno(estado.data, estado.turno);
     var livres = C.vagasPorTurno - todos.length;
@@ -298,7 +316,7 @@
     var livres = vagasLivres(estado.data, estado.turno);
     caixa.classList.remove("escolha--vazia");
     texto.textContent = "Sexta, " + D.formatarCurta(estado.data) + " · " + t.nome.toLowerCase() +
-      " (" + D.faixa(t) + ") · " +
+      " (" + textoFaixaTurno(t, estado.data) + ") · " +
       (livres === 0 ? "sem vagas" : livres + (livres === 1 ? " vaga livre" : " vagas livres"));
   }
 
@@ -330,7 +348,7 @@
       var cartao = el("article", "minha");
       var topo = el("div", "minha__dados");
       topo.appendChild(el("h3", null, D.formatarLonga(m.data)));
-      topo.appendChild(el("p", null, t.nome + ", " + D.faixa(t) + " · vaga " + m.slot));
+      topo.appendChild(el("p", null, t.nome + ", " + textoFaixaTurno(t, m.data) + " · vaga " + m.slot));
       topo.appendChild(el("p", "minha__codigo", "Código " + m.codigo));
       cartao.appendChild(topo);
 
@@ -449,7 +467,7 @@
       "Curso: " + C.curso + "\n" +
       "Aluno: " + r.nome + " (" + r.turma + ")\n" +
       "Data: " + D.formatarLonga(r.data) + "\n" +
-      "Horário: " + D.faixa(t) + " (" + t.nome.toLowerCase() + ")\n" +
+      "Horário: " + textoFaixaTurno(t, r.data) + " (" + t.nome.toLowerCase() + ")\n" +
       "Código: " + r.codigo;
   }
 
@@ -463,7 +481,7 @@
       ["Turma", r.turma],
       ["CTR", r.ctr || "\u2014"],
       ["Data", D.formatarLonga(r.data)],
-      ["Horário", D.faixa(t) + " (" + t.nome.toLowerCase() + ")"],
+      ["Horário", textoFaixaTurno(t, r.data) + " (" + t.nome.toLowerCase() + ")"],
       ["Vaga", String(r.slot)],
       ["Código", r.codigo]
     ].forEach(function (par) {
@@ -495,6 +513,7 @@
 
   function baixarCalendario(r) {
     var t = D.turnoPorId(r.turno);
+    var h = faixaInicioFim(t, r.data);
     var dia = r.data.replace(/-/g, "");
     function hhmm(x) { return x.replace(":", "") + "00"; }
     var linhas = [
@@ -502,8 +521,8 @@
       "BEGIN:VEVENT",
       "UID:" + r.codigo + "@inexxa",
       "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""),
-      "DTSTART:" + dia + "T" + hhmm(t.inicio),
-      "DTEND:" + dia + "T" + hhmm(t.fim),
+      "DTSTART:" + dia + "T" + hhmm(h.inicio),
+      "DTEND:" + dia + "T" + hhmm(h.fim),
       "SUMMARY:Aula na INEXXA: Montagem e Manutenção de Computadores",
       "DESCRIPTION:Código " + r.codigo + ". Chegue 10 minutos antes.",
       "END:VEVENT", "END:VCALENDAR"
@@ -546,7 +565,7 @@
   function abrirCancelar(m) {
     cancelando = m;
     var t = D.turnoPorId(m.turno);
-    $("canc-resumo").textContent = D.formatarLonga(m.data) + ", " + D.faixa(t) + ". A vaga volta para a lista e o professor recebe o seu motivo.";
+    $("canc-resumo").textContent = D.formatarLonga(m.data) + ", " + textoFaixaTurno(t, m.data) + ". A vaga volta para a lista e o professor recebe o seu motivo.";
     $("canc-motivo").value = "";
     $("canc-just").value = "";
     mostrarAviso($("aviso-cancelar"), "");
@@ -625,8 +644,9 @@
       for (var j = 0; j < C.turnos.length; j++) {
         var t = C.turnos[j];
         if (D.turnoEncerrado(sextas[i].data, t)) continue;
+        var h = faixaInicioFim(t, sextas[i].data);
         var inicio = D.deISO(sextas[i].data);
-        var hm = t.inicio.split(":");
+        var hm = h.inicio.split(":");
         inicio.setHours(Number(hm[0]), Number(hm[1]), 0, 0);
         return { data: sextas[i].data, turno: t, inicio: inicio, emAndamento: agora >= inicio };
       }
@@ -649,7 +669,7 @@
 
     $("contagem-rotulo").textContent = prox.emAndamento ? "Aula acontecendo agora" : "Próxima aula";
     $("contagem-data").textContent = "Sexta, " + D.formatarCurta(prox.data) + " · " +
-      prox.turno.nome.toLowerCase() + ", " + D.faixa(prox.turno);
+      prox.turno.nome.toLowerCase() + ", " + textoFaixaTurno(prox.turno, prox.data);
 
     var tempo = $("contagem-tempo");
     tempo.innerHTML = "";
