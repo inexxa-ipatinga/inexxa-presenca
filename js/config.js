@@ -25,6 +25,14 @@ window.INEXXA_CONFIG = {
   // firebase/firestore.rules (função idValido). Mude nos dois lugares.
   vagasPorTurno: 12,
 
+  // A partir de 2027-01-01 o turno da tarde passa a ser 15:00 às 17:00.
+  horarioTardePorData: function (dataISO) {
+    if (dataISO && String(dataISO) >= "2027-01-01") {
+      return { inicio: "15:00", fim: "17:00" };
+    }
+    return { inicio: "13:00", fim: "15:00" };
+  },
+
   turnos: [
     { id: "manha", nome: "Manhã", inicio: "09:00", fim: "11:00" },
     { id: "tarde", nome: "Tarde", inicio: "13:00", fim: "15:00" }
