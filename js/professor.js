@@ -10,7 +10,18 @@
 
   var NIVEL_CURTO = { iniciante: "Iniciante", basico: "Básico", intermediario: "Intermediário" };
 
-  var estado = { reservas: [], cancelamentos: [], feedbacks: [], ranking: [], data: null, turno: null, parar: null, pararRank: null };
+  var estado = {
+    reservas: [],
+    cancelamentos: [],
+    feedbacks: [],
+    ranking: [],
+    data: null,
+    turno: null,
+    historicoChave: null,
+    modoImpressaoHistorico: false,
+    parar: null,
+    pararRank: null
+  };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, classe, texto) {
@@ -30,6 +41,17 @@
   }
 
   function aviso(caixa, msg) { caixa.textContent = msg; caixa.hidden = !msg; }
+
+  /* ---------- horário dinâmico por data (13h-15h até 2026; 15h-17h a partir de 2027-01-01) ---------- */
+  function faixaTurnoNaData(turnoId, dataISO) {
+    var t = D.turnoPorId(turnoId);
+    if (!t) return "";
+    if (turnoId === "tarde" && typeof C.horarioTardePorData === "function") {
+      var h = C.horarioTardePorData(dataISO);
+      return h.inicio + " \u2013 " + h.fim;
+    }
+    return D.faixa(t);
+  }
 
   /* ---------- controle de lembretes enviados no WhatsApp ---------- */
   var CHAVE_LEMBRETES = "inexxa.prof.lembretes";
@@ -73,7 +95,7 @@
     var selTurno = $("filtro-turno");
     if (!selTurno.options.length) {
       C.turnos.forEach(function (t) {
-        var o = el("option", null, t.nome + " (" + D.faixa(t) + ")");
+        var o = el("option", null, t.nome + " (" + faixaTurnoNaData(t.id, estado.data) + ")");
         o.value = t.id;
         selTurno.appendChild(o);
       });
@@ -87,6 +109,11 @@
         }
       });
       selTurno.value = estado.turno;
+    } else {
+      Array.prototype.forEach.call(selTurno.options, function (opt) {
+        var t = D.turnoPorId(opt.value);
+        if (t) opt.textContent = t.nome + " (" + faixaTurnoNaData(t.id, estado.data) + ")";
+      });
     }
   }
 
@@ -122,11 +149,104 @@
 
   function linkLembreteZap(r) {
     var primeiroNome = String(r.nome || "").trim().split(" ")[0] || "aluno";
-    var t = D.turnoPorId(r.turno);
     var dataTxt = D.formatarCurta(r.data);
-    var horaTxt = t ? D.faixa(t) : "";
+    var horaTxt = faixaTurnoNaData(r.turno, r.data);
     var msg = "Fala, " + primeiroNome + "! Tudo certo? Aqui é o professor da INEXXA. Passando para lembrar da nossa aula prática de Montagem e Manutenção de Computadores na sexta (" + dataTxt + "), das " + horaTxt + ". Sua vaga #" + r.slot + " está confirmada! Se não puder ir, lembre-se de cancelar no site para liberar a bancada para um colega.";
     return "https://wa.me/55" + Dados.soDigitos(r.whatsapp) + "?text=" + encodeURIComponent(msg);
+  }
+
+  /* ---------- aulas dadas (histórico de datas anteriores a hoje) ---------- */
+  function listarAulasPassadas() {
+    var hoje = D.hojeISO();
+    var grupos = {};
+
+    estado.reservas.forEach(function (r) {
+      if (!r.data || !r.turno || r.data >= hoje) return;
+      var chave = r.data + "|" + r.turno;
+      if (!grupos[chave]) {
+        grupos[chave] = { chave: chave, data: r.data, turno: r.turno, alunos: [] };
+      }
+      grupos[chave].alunos.push(r);
+    });
+
+    return Object.keys(grupos).sort(function (a, b) {
+      return b.localeCompare(a);
+    }).map(function (k) {
+      grupos[k].alunos.sort(function (x, y) { return (x.slot || 0) - (y.slot || 0); });
+      return grupos[k];
+    });
+  }
+
+  function aulaPassadaSelecionada() {
+    var aulas = listarAulasPassadas();
+    if (!aulas.length) return null;
+    if (!estado.historicoChave) estado.historicoChave = aulas[0].chave;
+    var achada = aulas.filter(function (a) { return a.chave === estado.historicoChave; })[0];
+    if (!achada) {
+      achada = aulas[0];
+      estado.historicoChave = achada.chave;
+    }
+    return achada;
+  }
+
+  function renderAulasDadas() {
+    var aulas = listarAulasPassadas();
+    if ($("contagem-aulas-dadas")) $("contagem-aulas-dadas").textContent = aulas.length;
+
+    var sel = $("historico-sessao");
+    var corpo = $("corpo-aulas-dadas");
+    var resumo = $("historico-resumo");
+    if (!sel || !corpo || !resumo) return;
+
+    sel.innerHTML = "";
+    corpo.innerHTML = "";
+
+    if (!aulas.length) {
+      resumo.textContent = "Nenhuma aula passada registrada até o momento.";
+      var trVazio = el("tr");
+      var tdVazio = el("td", "vazio", "As aulas de sextas anteriores a hoje aparecerão aqui com a lista de quem confirmou e quem veio.");
+      tdVazio.colSpan = 7;
+      trVazio.appendChild(tdVazio);
+      corpo.appendChild(trVazio);
+      return;
+    }
+
+    aulas.forEach(function (a) {
+      var t = D.turnoPorId(a.turno);
+      var nomeTurno = t ? t.nome : a.turno;
+      var faixaTxt = faixaTurnoNaData(a.turno, a.data);
+      var presentesQtd = a.alunos.filter(function (x) { return !!x.presente; }).length;
+      var opt = el("option", null, D.formatarBR(a.data) + " — " + nomeTurno + " (" + faixaTxt + ") · " + presentesQtd + "/" + a.alunos.length + " vieram");
+      opt.value = a.chave;
+      sel.appendChild(opt);
+    });
+
+    var atual = aulaPassadaSelecionada();
+    sel.value = atual.chave;
+
+    var totalConfirmados = atual.alunos.length;
+    var totalVieram = atual.alunos.filter(function (x) { return !!x.presente; }).length;
+    var totalFaltaram = totalConfirmados - totalVieram;
+    resumo.textContent = "Confirmados: " + totalConfirmados + " · Vieram: " + totalVieram + " · Faltaram: " + totalFaltaram;
+
+    atual.alunos.forEach(function (r) {
+      var tr = el("tr", r.presente ? "is-presente" : "");
+      tr.appendChild(el("td", null, String(r.slot || "—")));
+      tr.appendChild(el("td", "nome", r.nome));
+      tr.appendChild(el("td", null, r.turma));
+      tr.appendChild(el("td", null, r.ctr || "\u2014"));
+      tr.appendChild(el("td", null, formatarZap(r.whatsapp)));
+
+      var tdVeio = el("td");
+      tdVeio.appendChild(el("span", r.presente ? "status-sim" : "status-nao", r.presente ? "Presente" : "Faltou"));
+      tr.appendChild(tdVeio);
+
+      var tdCod = el("td");
+      tdCod.appendChild(el("code", null, r.codigo || ""));
+      tr.appendChild(tdCod);
+
+      corpo.appendChild(tr);
+    });
   }
 
   /* ---------- render ---------- */
@@ -307,10 +427,83 @@
         cr.appendChild(tr);
       });
     }
+
+    renderAulasDadas();
   }
 
-  /* ---------- folha de assinaturas (impressão) ---------- */
+  /* ---------- folha de assinaturas / controle de aula passada (impressão / PDF) ---------- */
+  function montarFolhaHistorico(aula) {
+    var folha = $("folha");
+    folha.innerHTML = "";
+    var t = D.turnoPorId(aula.turno);
+    var nomeTurno = t ? t.nome : aula.turno;
+    var faixaTxt = faixaTurnoNaData(aula.turno, aula.data);
+    var vieramQtd = aula.alunos.filter(function (r) { return !!r.presente; }).length;
+
+    var cab = el("div", "folha__cab");
+    var logo = el("img");
+    logo.src = "img/logo.svg";
+    logo.alt = "INEXXA";
+    cab.appendChild(logo);
+    cab.appendChild(el("h1", null, "Controle de Aula Dada"));
+    folha.appendChild(cab);
+
+    var info = el("div", "folha__info");
+    [
+      ["Curso", C.curso],
+      ["Data da aula", D.formatarLonga(aula.data)],
+      ["Turno / Horário", nomeTurno + " (" + faixaTxt + ")"],
+      ["Resumo", vieramQtd + " presentes de " + aula.alunos.length + " confirmados"]
+    ].forEach(function (par) {
+      var linha = el("p");
+      linha.appendChild(el("b", null, par[0] + ": "));
+      linha.appendChild(document.createTextNode(par[1]));
+      info.appendChild(linha);
+    });
+    folha.appendChild(info);
+
+    var tabela = el("table", "folha__tabela");
+    var cabTab = el("thead");
+    var trh = el("tr");
+    [["Vaga", "col-n"], ["Aluno confirmado", ""], ["Turma", "col-turma"], ["CTR", "col-ctr"], ["Veio?", "col-assin"]].forEach(function (c) {
+      trh.appendChild(el("th", c[1], c[0]));
+    });
+    cabTab.appendChild(trh);
+    tabela.appendChild(cabTab);
+
+    var corpo = el("tbody");
+    aula.alunos.forEach(function (r) {
+      var tr = el("tr");
+      tr.appendChild(el("td", "col-n", String(r.slot || "—")));
+      tr.appendChild(el("td", null, r.nome));
+      tr.appendChild(el("td", "col-turma", r.turma));
+      tr.appendChild(el("td", "col-ctr", r.ctr || ""));
+      tr.appendChild(el("td", "col-assin", r.presente ? "Presente" : "Faltou"));
+      corpo.appendChild(tr);
+    });
+    tabela.appendChild(corpo);
+    folha.appendChild(tabela);
+
+    var rodape = el("div", "folha__rodape");
+    var esq = el("div");
+    esq.appendChild(el("p", "folha__linha", "Professor(a): " + (C.professores && C.professores.length ? C.professores.join(" / ") : "")));
+    var dir = el("div", "folha__total");
+    dir.appendChild(el("p", null, "Presentes: " + vieramQtd + "   Ausentes: " + (aula.alunos.length - vieramQtd)));
+    dir.appendChild(el("p", "folha__linha", "Assinatura do professor"));
+    rodape.appendChild(esq);
+    rodape.appendChild(dir);
+    folha.appendChild(rodape);
+  }
+
   function montarFolha() {
+    if (estado.modoImpressaoHistorico) {
+      var aula = aulaPassadaSelecionada();
+      if (aula) {
+        montarFolhaHistorico(aula);
+        return;
+      }
+    }
+
     var folha = $("folha");
     folha.innerHTML = "";
     if (!estado.data || !estado.turno) return;
@@ -330,7 +523,7 @@
     [
       ["Curso", C.curso],
       ["Data", D.formatarLonga(estado.data)],
-      ["Horário", D.faixa(t) + " (" + t.nome.toLowerCase() + ")"],
+      ["Horário", faixaTurnoNaData(estado.turno, estado.data) + " (" + t.nome.toLowerCase() + ")"],
       ["Confirmados", lista.length + " de " + C.vagasPorTurno + " vagas"]
     ].forEach(function (par) {
       var linha = el("p");
@@ -395,15 +588,15 @@
     var lista = confirmados();
     var canc = cancelados();
     if (!lista.length && !canc.length) return toast("Não há registros neste horário.");
-    var t = D.turnoPorId(estado.turno);
+    var horaTxt = faixaTurnoNaData(estado.turno, estado.data);
     var linhas = [["Situação", "Vaga", "Nome", "Turma", "CTR", "Experiência", "WhatsApp", "Código", "Data", "Horário", "Presente", "Motivo"]];
     lista.forEach(function (r) {
       linhas.push(["Confirmado", r.slot, r.nome, r.turma, r.ctr || "", NIVEL_CURTO[r.nivel] || "", formatarZap(r.whatsapp),
-        r.codigo, D.formatarBR(r.data), D.faixa(t), r.presente ? "Sim" : "Não", ""]);
+        r.codigo, D.formatarBR(r.data), horaTxt, r.presente ? "Sim" : "Não", ""]);
     });
     canc.forEach(function (c) {
       linhas.push(["Cancelado", "", c.nome, c.turma, c.ctr || "", "", formatarZap(c.whatsapp), c.codigo,
-        D.formatarBR(c.data), D.faixa(t), "", c.motivo + ": " + c.justificativa]);
+        D.formatarBR(c.data), horaTxt, "", c.motivo + ": " + c.justificativa]);
     });
     var csv = "\uFEFF" + linhas.map(function (l) { return l.map(celulaCSV).join(";"); }).join("\r\n");
     var a = document.createElement("a");
@@ -415,11 +608,44 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
+  function baixarHistoricoCSV() {
+    var aula = aulaPassadaSelecionada();
+    if (!aula || !aula.alunos.length) return toast("Não há alunos nesta aula passada.");
+    var t = D.turnoPorId(aula.turno);
+    var nomeTurno = t ? t.nome : aula.turno;
+    var horaTxt = faixaTurnoNaData(aula.turno, aula.data);
+
+    var linhas = [["Data da Aula", "Turno", "Horário", "Vaga", "Aluno", "Turma", "CTR", "WhatsApp", "Veio na Aula", "Código"]];
+    aula.alunos.forEach(function (r) {
+      linhas.push([
+        D.formatarBR(aula.data),
+        nomeTurno,
+        horaTxt,
+        r.slot || "",
+        r.nome,
+        r.turma,
+        r.ctr || "",
+        formatarZap(r.whatsapp),
+        r.presente ? "Sim" : "Não",
+        r.codigo || ""
+      ]);
+    });
+
+    var csv = "\uFEFF" + linhas.map(function (l) { return l.map(celulaCSV).join(";"); }).join("\r\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "controle-aula-dada-" + aula.data + "-" + aula.turno + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
   function copiarLista() {
     var lista = confirmados();
-    var t = D.turnoPorId(estado.turno);
+    var horaTxt = faixaTurnoNaData(estado.turno, estado.data);
     var txt = "Lista de presença | INEXXA\n" + C.curso + "\n" +
-      D.formatarLonga(estado.data) + ", " + D.faixa(t) + "\n" +
+      D.formatarLonga(estado.data) + ", " + horaTxt + "\n" +
       "Confirmados: " + lista.length + "/" + C.vagasPorTurno + "\n\n";
     if (!lista.length) txt += "Ninguém confirmou ainda.\n";
     lista.forEach(function (r, i) {
@@ -437,6 +663,7 @@
     var canc = qual === "cancelamentos";
     var feed = qual === "feedbacks";
     var rank = qual === "ranking";
+    var dadas = qual === "aulas-dadas";
 
     $("aba-chamada").classList.toggle("is-ativa", cham);
     $("aba-chamada").setAttribute("aria-selected", String(cham));
@@ -446,11 +673,14 @@
     $("aba-feedbacks").setAttribute("aria-selected", String(feed));
     $("aba-ranking").classList.toggle("is-ativa", rank);
     $("aba-ranking").setAttribute("aria-selected", String(rank));
+    $("aba-aulas-dadas").classList.toggle("is-ativa", dadas);
+    $("aba-aulas-dadas").setAttribute("aria-selected", String(dadas));
 
     $("painel-chamada").hidden = !cham;
     $("painel-cancelamentos").hidden = !canc;
     $("painel-feedbacks").hidden = !feed;
     $("painel-ranking").hidden = !rank;
+    $("painel-aulas-dadas").hidden = !dadas;
   }
 
   /* ---------- login / painel ---------- */
@@ -496,16 +726,39 @@
     if (!usaFirebase) $("aviso-modo").hidden = false;
     $("campo-email").hidden = !usaFirebase;
 
-    $("filtro-data").addEventListener("change", function (e) { estado.data = e.target.value; render(); });
+    $("filtro-data").addEventListener("change", function (e) {
+      estado.data = e.target.value;
+      montarFiltros();
+      render();
+    });
     $("filtro-turno").addEventListener("change", function (e) { estado.turno = e.target.value; render(); });
     $("aba-chamada").addEventListener("click", function () { trocarAba("chamada"); });
     $("aba-cancelamentos").addEventListener("click", function () { trocarAba("cancelamentos"); });
     $("aba-feedbacks").addEventListener("click", function () { trocarAba("feedbacks"); });
     $("aba-ranking").addEventListener("click", function () { trocarAba("ranking"); });
+    $("aba-aulas-dadas").addEventListener("click", function () { trocarAba("aulas-dadas"); });
+
+    $("historico-sessao").addEventListener("change", function (e) {
+      estado.historicoChave = e.target.value;
+      renderAulasDadas();
+    });
+    $("btn-historico-csv").addEventListener("click", baixarHistoricoCSV);
+    $("btn-historico-pdf").addEventListener("click", function () {
+      if (!aulaPassadaSelecionada()) return toast("Nenhuma aula passada selecionada.");
+      estado.modoImpressaoHistorico = true;
+      montarFolha();
+      window.print();
+      setTimeout(function () { estado.modoImpressaoHistorico = false; }, 300);
+    });
+
     $("btn-todos-presentes").addEventListener("click", marcarTodosPresentes);
     $("btn-csv").addEventListener("click", baixarCSV);
     $("btn-zap").addEventListener("click", copiarLista);
-    $("btn-imprimir").addEventListener("click", function () { montarFolha(); window.print(); });
+    $("btn-imprimir").addEventListener("click", function () {
+      estado.modoImpressaoHistorico = false;
+      montarFolha();
+      window.print();
+    });
     window.addEventListener("beforeprint", montarFolha);
 
     $("btn-sair").addEventListener("click", function () {
